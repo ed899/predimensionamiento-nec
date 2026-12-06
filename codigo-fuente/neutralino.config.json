@@ -1,0 +1,53 @@
+{
+  "$schema": "https://raw.githubusercontent.com/neutralinojs/neutralinojs/main/schemas/neutralino.config.schema.json",
+  "applicationId": "ec.hormigon.predimensionamiento",
+  "applicationName": "Predimensionamiento NEC",
+  "description": "Predimensionamiento de edificios de hormigon armado (NEC) - v2",
+  "author": "",
+  "copyright": "",
+  "version": "2.0.0",
+  "defaultMode": "window",
+  "port": 0,
+  "documentRoot": "/resources/",
+  "url": "/",
+  "enableServer": true,
+  "enableNativeAPI": true,
+  "tokenSecurity": "one-time",
+  "logging": {
+    "enabled": false,
+    "writeToLogFile": false
+  },
+  "nativeAllowList": [
+    "app.*",
+    "os.showSaveDialog",
+    "os.showOpenDialog",
+    "window.*",
+    "filesystem.readFile",
+    "filesystem.writeFile",
+    "storage.*",
+    "events.*"
+  ],
+  "globalVariables": {},
+  "modes": {
+    "window": {
+      "title": "Predimensionamiento NEC",
+      "width": 1366,
+      "height": 820,
+      "minWidth": 900,
+      "minHeight": 600,
+      "center": true,
+      "maximize": true,
+      "icon": "/resources/icons/icono.png",
+      "enableInspector": false,
+      "exitProcessOnClose": true
+    }
+  },
+  "cli": {
+    "binaryName": "Predimensionamiento-NEC",
+    "resourcesPath": "/resources/",
+    "extensionsPath": "/extensions/",
+    "clientLibrary": "/resources/js/neutralino.js",
+    "binaryVersion": "6.4.0",
+    "clientVersion": "6.4.0"
+  }
+}

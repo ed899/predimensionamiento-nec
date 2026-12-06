@@ -1,0 +1,18 @@
+Generar de nuevo el .exe (solo si cambia el HTML de la app)
+----------------------------------------------------------
+Herramienta: Neutralinojs 6.4.0 (https://neutralino.js.org). Requiere Node.js instalado.
+
+1. Reemplace resources\index.html por la nueva version, conservando en las primeras
+   lineas las 5 etiquetas que cargan fonts/fuentes.css, js/neutralino.js y js/escritorio.js
+   (y quite el enlace a fonts.googleapis.com si lo trae).
+2. En esta carpeta abra una terminal (PowerShell) y ejecute:
+      npx @neutralinojs/neu@11.8.0 build --embed-resources
+3. El .exe queda en dist\Predimensionamiento-NEC\Predimensionamiento-NEC-win_x64.exe
+
+Archivos:
+  neutralino.config.json   nombre, tamano de ventana, icono, permisos
+  resources\index.html     la app (version 2, sin cambios en calculos)
+  resources\js\escritorio.js   guardado automatico + botones Abrir/Guardar/Imprimir
+  resources\fonts\         tipografias IBM Plex (sin internet)
+  resources\icons\         icono (png y svg)
+  bin\                     motor Neutralino para Windows

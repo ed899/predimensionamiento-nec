@@ -1,0 +1,1761 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Predimensionamiento por elementos</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="icon" href="icons/icono.png">
+<link rel="stylesheet" href="fonts/fuentes.css">
+<script src="js/neutralino.js"></script>
+<script>if(window.Neutralino)document.documentElement.style.visibility="hidden"</script>
+<script src="js/escritorio.js"></script>
+<style>
+/* Layout: plano de malla + panel de datos a la izquierda, resultados a la derecha; pestañas por etapa del predimensionamiento */
+:root{
+  --bg:#f3f5f7; --panel:#ffffff; --ink:#18212b; --muted:#5b6876; --line:#d5dce3; --soft:#e8edf2;
+  --accent:#1d4f86; --accent-soft:#dbe6f3; --adic:#7b3fb0; --rebar:#b4532a; --quad:#f2c9a8;
+  --ok:#1f7a4a; --ok-bg:#dcf1e4; --no:#b42318; --no-bg:#fbe2df; --warn:#9a6200; --warn-bg:#fbefd4;
+  --f-display:"IBM Plex Sans Condensed","Arial Narrow",system-ui,sans-serif;
+  --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#11161c; --panel:#18202a; --ink:#e4e9ef; --muted:#97a4b2; --line:#2c3846; --soft:#1f2934;
+  --accent:#7fb0e8; --accent-soft:#1e3350; --adic:#c39bf0; --rebar:#e28a5f; --quad:#5a3a24;
+  --ok:#6fd39b; --ok-bg:#163526; --no:#ff8b80; --no-bg:#3d1c19; --warn:#f0c062; --warn-bg:#3a2d12; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#11161c; --panel:#18202a; --ink:#e4e9ef; --muted:#97a4b2; --line:#2c3846; --soft:#1f2934;
+  --accent:#7fb0e8; --accent-soft:#1e3350; --adic:#c39bf0; --rebar:#e28a5f; --quad:#5a3a24;
+  --ok:#6fd39b; --ok-bg:#163526; --no:#ff8b80; --no-bg:#3d1c19; --warn:#f0c062; --warn-bg:#3a2d12; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:14px;line-height:1.45}
+.wrap{max-width:1280px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px}
+header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:14px}
+h1{font-family:var(--f-display);font-weight:700;font-size:26px;letter-spacing:.2px;margin:0;text-wrap:balance}
+.sub{color:var(--muted);margin:2px 0 0}
+.norm{font-family:var(--f-mono);font-size:12px;color:var(--muted);border:1px solid var(--line);padding:4px 8px;border-radius:4px}
+nav.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);margin-bottom:16px;padding-top:4px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+nav.tabs button{font:inherit;font-weight:500;background:none;border:0;border-bottom:3px solid transparent;color:var(--muted);padding:8px 12px;cursor:pointer;white-space:nowrap}
+nav.tabs button .n{font-family:var(--f-mono);font-size:11px;margin-right:6px;color:var(--muted)}
+nav.tabs button[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent)}
+nav.tabs button:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.grid2{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px 16px;min-width:0}
+.card+.card{margin-top:14px}
+h2{font-family:var(--f-display);font-weight:600;font-size:18px;margin:0 0 10px}
+h3{font-family:var(--f-display);font-weight:600;font-size:13px;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);margin:16px 0 6px}
+h3:first-child{margin-top:0}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px}
+.fields .wide{grid-column:1/-1}
+label.f{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted);min-width:0}
+label.f .lab{display:flex;justify-content:space-between;gap:6px}
+label.f .u{font-family:var(--f-mono);font-size:11px}
+input,select{font:inherit;font-family:var(--f-mono);font-size:13px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:6px 8px;width:100%;min-width:0}
+input.auto{border-style:dashed}
+.note{font-size:12px;color:var(--muted);margin:6px 0 0}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+.tbl{overflow-x:auto}
+td,th{padding:5px 8px;border-bottom:1px solid var(--soft);text-align:left;vertical-align:top}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);font-weight:600}
+td.v{font-family:var(--f-mono);text-align:right;white-space:nowrap}
+td.u{font-family:var(--f-mono);font-size:11px;color:var(--muted);white-space:nowrap}
+td.fx{font-family:var(--f-mono);font-size:11px;color:var(--muted)}
+tr.key td{font-weight:600}
+tr.key td.v{color:var(--accent)}
+.pill{display:inline-block;font-family:var(--f-mono);font-size:11px;font-weight:500;padding:1px 7px;border-radius:10px;white-space:nowrap}
+.pill.ok{background:var(--ok-bg);color:var(--ok)} .pill.no{background:var(--no-bg);color:var(--no)} .pill.warn{background:var(--warn-bg);color:var(--warn)}
+.res-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px;align-items:start}
+.res-grid .card+.card{margin-top:0}
+.plan svg{width:100%;height:auto;display:block;max-width:100%}
+.plan .node{cursor:pointer}
+.plan .node:hover rect.col{stroke:var(--rebar);stroke-width:2}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:10px;height:10px;margin-right:5px;vertical-align:-1px;border-radius:2px}
+.sel-badge{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.sel-badge b{font-family:var(--f-display);font-size:20px;color:var(--accent)}
+.quads{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.crit{display:grid;gap:10px}
+.crit .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,190px);gap:10px;align-items:center;border-bottom:1px solid var(--soft);padding-bottom:8px}
+@media (max-width:560px){.crit .row{grid-template-columns:minmax(0,1fr)}.fields{grid-template-columns:minmax(0,1fr)}}
+.crit .row p{margin:0}
+.crit .row small{color:var(--muted);display:block}
+.checks{display:flex;flex-wrap:wrap;gap:6px}
+.btn{font:inherit;font-weight:500;background:var(--accent);color:var(--panel);border:0;border-radius:4px;padding:7px 12px;cursor:pointer}
+.btn.ghost{background:none;color:var(--accent);border:1px solid var(--accent)}
+textarea{width:100%;min-height:160px;font-family:var(--f-mono);font-size:12px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:8px}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.dwg{width:100%;height:auto;max-width:100%;display:block}
+.dwg-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;align-items:center}
+.spec svg{width:100%;height:auto;max-width:100%;display:block}
+.sum{margin-top:12px;border-top:2px solid var(--accent);padding-top:10px;font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+.sum-terms{display:flex;flex-wrap:wrap;gap:4px 10px}
+.sum b{color:var(--ink)}
+.sum-total{margin-top:6px;font-size:15px;color:var(--ink)}
+.sum-total b{color:var(--accent);font-size:20px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:0}
+.dot.ok{background:var(--ok)} .dot.warn{background:var(--warn)} .dot.no{background:var(--no)}
+.wizard{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin-bottom:14px}
+.wz-head{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:8px}
+.wz-head .pill{white-space:normal;max-width:100%}
+.segs{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.seg{font:inherit;font-size:11px;text-align:left;border:0;border-top:5px solid var(--line);background:none;color:var(--muted);padding:5px 2px 0;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seg span{font-family:var(--f-mono);margin-right:4px}
+.seg.ok{border-top-color:var(--ok)} .seg.warn{border-top-color:var(--warn)} .seg.no{border-top-color:var(--no)}
+.seg.cur{color:var(--ink);font-weight:600}
+@media (max-width:560px){.seg{font-size:0}.seg span{font-size:11px}}
+.wz-nav{display:flex;justify-content:space-between;gap:10px;margin-top:18px;flex-wrap:wrap}
+.glance{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px}
+.gl{font:inherit;text-align:left;background:var(--bg);border:1px solid var(--line);border-left:5px solid var(--line);border-radius:6px;padding:10px 12px;cursor:pointer;display:flex;flex-direction:column;gap:4px;color:var(--ink)}
+.gl.ok{border-left-color:var(--ok)} .gl.warn{border-left-color:var(--warn)} .gl.no{border-left-color:var(--no)}
+.gl-top{display:flex;align-items:center;gap:4px}.gl-top small{margin-left:auto;color:var(--muted)}
+.gl-val{font-family:var(--f-mono);font-size:12px}.gl-why{font-size:11px;color:var(--muted)}
+.plan .beam{cursor:pointer}.plan .beam:hover .bl{stroke:var(--rebar);opacity:1}
+.ficha h2{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.hdef{border:1px solid var(--line);border-radius:6px;padding:4px 12px 12px;margin:12px 0;background:var(--bg)}
+.hdef h3{margin:12px 0 6px;font-size:13px}
+.hrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 10px;padding:4px 0;font-size:13px}
+.hrow b{font-family:var(--f-mono)}
+.btn.sm{font-size:12px;padding:4px 10px}
+tr.rowlink{cursor:pointer}tr.rowlink:hover td{background:var(--soft)}
+details.fold{border:1px solid var(--line);border-radius:6px;margin:10px 0;background:var(--bg)}
+details.fold>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:6px;padding:9px 12px;font-weight:600;font-size:13px}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary::after{content:"▸";margin-left:6px;color:var(--muted)}
+details.fold[open]>summary::after{content:"▾"}
+details.fold>summary .pill{margin-left:auto}
+.fold-body{padding:0 12px 10px}.fold-body .hdef{margin:0;border:0;padding:0;background:none}
+.mpr{border:1px solid var(--line);border-left:4px solid var(--rebar);border-radius:6px;padding:2px 12px 10px;margin:12px 0;background:var(--bg)}
+.mpr .hrow b{white-space:nowrap}
+.cl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:6px 18px}
+.cl-grid h3{margin:12px 0 4px}
+table.checks td:first-child{width:22px}
+.ck{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;font-size:12px;font-weight:700}
+.ck.ok{background:var(--ok-bg);color:var(--ok)}.ck.no{background:var(--no-bg);color:var(--no)}.ck.warn{background:var(--warn-bg);color:var(--warn)}.ck.nd{background:var(--soft);color:var(--muted)}
+.hidden{display:none}
+.muted{color:var(--muted)}
+@media (prefers-reduced-motion:no-preference){.plan rect,.plan circle{transition:fill .15s}}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Predimensionamiento de edificios</h1>
+      <p class="sub" id="proj-name"></p>
+    </div>
+    <div class="toolbar" style="margin:0;align-items:center"><button class="btn ghost" id="b-excel2">Cargar ejemplo del Excel</button><span class="norm">NEC-SE-CG · NEC-SE-HM · NEC-SE-DS · Etapa 1</span></div>
+  </header>
+  <nav class="tabs" role="tablist" id="tabs"></nav>
+  <main id="view"></main>
+</div>
+
+<script>
+/* ============================================================
+   MODELO DE DATOS (se exporta como JSON para las etapas de dibujo)
+   ============================================================ */
+const DEF = {
+  version: 1,
+  meta: { nombre: "Edificio de ejemplo (datos de la plantilla EDIFICIO.xlsx)" },
+  geo: { lx: "5.6, 6.1, 5.6", ly: "5.5, 5.7, 5.5", pisos: 10, He: 3.0, grupo: 3 },
+  sel: { i: 1, j: 1 },                       // nudo seleccionado (índices de eje X, eje Y)
+  cuad: { L1: null, L2: null, L3: null, L4: null }, // null = tomar de la malla
+  mat: { fc: 210, fy: 4200 },
+  losa: { tc: 5, bn: 11, bb: 40, hb: 20, nRompe: 0, bRompe: 20, alivi: "bloque", gBloque: 0.75, nBloq: 8, kgBloq: 12, gFlex: 0.015, paredTipo: "pesadas", pPesadas: 0.18, pLivianas: 0.08, piso: 0.08, techo: 0.04, CmFuente: "calc", CmManual: 0.70, Cv: 0.25, usoCv: "manual" },
+  viga: { dir: "X", par: "no", sismicidad: "ALTA", b: 35, h: 50, rec: 2.5, fiSup: 18, fiInf: 18, fiEst: 10, ramas: 2, Fm: 1.7, nCorrU: null, nAdicU: null, nPosU: null, tiposMax: 3 },
+  col: { Fm: 1.45, k: 3, a: 60, p: 60, varA: 5, varP: 5, fiEsq: 20, fiLong: 16, fiEst: 10, s: 10, vinchas: 2, rec: 2.5, tiposMax: 2 },
+  muro: { n: 2, H: 3.5, g: 1.85, ka: 0.33, rec: 5, fis: "10, 16, 20, 22, 22, 25" },
+  tors: { L: 7.5, vol: 4, hl: 0.2, Cv: 0.48, b: 50, h: 65, rec: 2.5, fi: 25, fiEst: 10, fiLong: 28 },
+  sis: { zona: "V", region: "sierra", suelo: "C", I: 1.0, R: 6, fp: 0.9, fe: 0.9, sistema: "conmuros", Ct: 0.055, alfa: 0.75,
+         Tan: 1.01, Tmodal: 1.534, hn: 0, Aover: 0, Adens: 0, AcolD: 0, AcolT: 0, metodoW: "plantilla", fW: 1.49, pCv: 0, dx: 0.00321, dy: 0.00268, masaX: 80.8, masaY: 85.5, Vdin: 1332, pDin: 100, derivaLim: 0.02, tor1: 0, tor2: 0, rTor: 0, qP: 0, qD: 0, qV: 0, qH: 3, defl: 0, deflL: 6, asent: "pend" },
+  crit: { luz: "plantilla", vc: "plantilla", lo: "plantilla", ncol: "1", pesoLosa: "nec", tsis: "nec", sa: "nec", qcap: "plantilla" },
+  anc: { metodo: "simpl", epox: "no", nudo: "gancho90", asRatio: 1 },
+  nudo: { gamma: 0 }
+};
+const EXCEL = deepMerge(clone(DEF), {
+  meta:{nombre:"Ejemplo de la plantilla EDIFICIO.xlsx"}, sel:{i:1,j:1}, cuad:{L1:6.1,L2:5.6,L3:5.5,L4:5.7},
+  muro:{n:6}, tors:{fi:25}, nudo:{gamma:4}, viga:{par:"no"}, losa:{CmFuente:"manual", alivi:"bloque", paredTipo:"pesadas", piso:0.08, techo:0},
+  sis:{hn:25.3, Aover:8256, Adens:11098, AcolD:30.68, AcolT:22.56, Tan:1.01, Vdin:1332, dx:0.00321, dy:0.00268},
+  crit:{mcol:"aci",luz:"plantilla",vc:"plantilla",lo:"plantilla",ncol:"1",pesoLosa:"plantilla",tsis:"plantilla",sa:"plantilla"}});
+let P = load() || clone(DEF);
+let TAB = "datos";
+function clone(o){return JSON.parse(JSON.stringify(o))}
+function load(){try{const s=localStorage.getItem("predim-nec-v1");if(!s)return null;const o=JSON.parse(s);if(o.viga)o.viga.par="no";if(o.losa&&o.losa.techo===0.02&&!o.losa.techoV2)o.losa.techo=0.04;if(o.losa){o.losa.techoV2=1;for(const k in o.losa)if(typeof o.losa[k]==="number"&&o.losa[k]<0)o.losa[k]=DEF.losa[k]}return deepMerge(clone(DEF),o)}catch(e){return null}}
+function save(){try{localStorage.setItem("predim-nec-v1",JSON.stringify(P))}catch(e){}}
+function deepMerge(a,b){for(const k in b){if(b[k]&&typeof b[k]==="object"&&!Array.isArray(b[k])&&a[k]&&typeof a[k]==="object")deepMerge(a[k],b[k]);else a[k]=b[k]}return a}
+const get=(path)=>path.split(".").reduce((o,k)=>o==null?o:o[k],P);
+function set(path,v){const ks=path.split(".");let o=P;for(let i=0;i<ks.length-1;i++)o=o[ks[i]];o[ks.at(-1)]=v}
+
+/* ============================================================
+   TABLAS NEC-SE-DS 2015
+   ============================================================ */
+const ZONAS={I:0.15,II:0.25,III:0.30,IV:0.35,V:0.40,VI:0.50};
+const ZIDX={I:0,II:1,III:2,IV:3,V:4,VI:5};
+const FA={A:[0.9,0.9,0.9,0.9,0.9,0.9],B:[1,1,1,1,1,1],C:[1.4,1.3,1.25,1.23,1.2,1.18],D:[1.6,1.4,1.3,1.25,1.2,1.12],E:[1.8,1.4,1.25,1.1,1.0,0.85]};
+const FD={A:[0.9,0.9,0.9,0.9,0.9,0.9],B:[1,1,1,1,1,1],C:[1.36,1.28,1.19,1.15,1.11,1.06],D:[1.62,1.45,1.36,1.28,1.19,1.11],E:[2.1,1.75,1.7,1.65,1.6,1.5]};
+const FS={A:[0.75,0.75,0.75,0.75,0.75,0.75],B:[0.75,0.75,0.75,0.75,0.75,0.75],C:[0.85,0.94,1.02,1.06,1.11,1.23],D:[1.02,1.06,1.11,1.19,1.28,1.4],E:[1.5,1.6,1.7,1.8,1.9,2.0]};
+const ETA={costa:1.80,sierra:2.48,oriente:2.60};
+const SISTEMAS={sinmuros:{Ct:0.055,alfa:0.9,t:"Pórticos de hormigón sin muros ni diagonales"},conmuros:{Ct:0.055,alfa:0.75,t:"Pórticos de hormigón con muros o diagonales"},acero:{Ct:0.072,alfa:0.8,t:"Pórticos de acero sin arriostramiento"},aceroarr:{Ct:0.073,alfa:0.75,t:"Pórticos de acero arriostrados"}};
+const GAMMA={interior:5.3,medianero:4.0,esquina:3.2};
+
+/* ============================================================
+   CÁLCULO
+   ============================================================ */
+const A1=(fi)=>0.00785*fi*fi;              // área de una varilla, cm² (fi en mm)
+const num=(s)=>String(s).split(/[,;\s]+/).map(Number).filter(x=>x>0);
+const ceil=Math.ceil, sq=Math.sqrt, mx=Math.max, mn=Math.min;
+const LET="ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+const DIAMS=[8,10,12,14,16,18,20,22,25,28,32];
+const DOPT={options:DIAMS.map(d=>[d,`ø${d} mm`])};
+
+function malla(p){
+  const lx=num(p.geo.lx), ly=num(p.geo.ly);
+  const xs=[0], ys=[0]; lx.forEach(l=>xs.push(xs.at(-1)+l)); ly.forEach(l=>ys.push(ys.at(-1)+l));
+  const nodos=[];
+  for(let j=0;j<ys.length;j++)for(let i=0;i<xs.length;i++){
+    const L1=i>0?lx[i-1]:0, L2=i<lx.length?lx[i]:0, L3=j>0?ly[j-1]:0, L4=j<ly.length?ly[j]:0;
+    const bx=(i===0||i===xs.length-1), by=(j===0||j===ys.length-1);
+    const tipo=bx&&by?"esquina":(bx||by?"medianero":"interior");
+    nodos.push({id:LET[j]+(i+1),i,j,x:xs[i],y:ys[j],L1,L2,L3,L4,tipo,At:(L1/2+L2/2)*(L3/2+L4/2)});
+  }
+  return {lx,ly,xs,ys,nodos,Ax:xs.at(-1),Ay:ys.at(-1),Aplanta:xs.at(-1)*ys.at(-1)};
+}
+
+function beta1(fc){return fc<=280?0.85:mx(0.65,0.85-0.05*(fc-280)/70)}
+
+// NEC-SE-CG 2015, tabla 9: cargas vivas uniformes (kN/m²)
+const USOS_CV=[
+ ["viv","Residencias: viviendas uni y bifamiliares",2.00],
+ ["hab","Hoteles y multifamiliares: habitaciones",2.00],
+ ["hpub","Hoteles y multifamiliares: salones públicos y corredores",4.80],
+ ["ofi","Oficinas",2.40],
+ ["ofic","Oficinas: corredores sobre el primer piso",4.00],
+ ["ofiv","Oficinas: vestíbulos y corredores del primer piso",4.80],
+ ["arch","Salas de archivo y computación",4.80],
+ ["rest","Comedores y restaurantes",4.80],
+ ["aula","Escuelas: aulas",2.00],
+ ["escc","Escuelas: corredores del segundo piso y superiores",4.00],
+ ["esc1","Escuelas: corredores del primer piso",4.80],
+ ["hhab","Hospitales: habitaciones",2.00],
+ ["hlab","Hospitales: quirófanos y laboratorios",2.90],
+ ["hcor","Hospitales: corredores sobre la planta baja",4.00],
+ ["blec","Bibliotecas: salas de lectura",2.90],
+ ["best","Bibliotecas: estanterías",7.20],
+ ["alm1","Almacenes minoristas: primer piso",4.80],
+ ["almS","Almacenes minoristas: pisos superiores",3.60],
+ ["almM","Almacenes mayoristas",6.00],
+ ["gar","Garajes: vehículos de pasajeros",2.00],
+ ["gim","Gimnasios y salones de baile",4.80],
+ ["grad","Graderíos de coliseos y estadios",4.80],
+ ["asie","Teatros y auditorios: asientos fijos",2.90],
+ ["escal","Escaleras fijas y rutas de escape",4.80],
+ ["fabL","Fábricas: industria liviana",6.00],
+ ["fabP","Fábricas: industria pesada",12.00],
+ ["cub","Cubiertas planas, inclinadas y curvas",0.70]];
+const kN2t=v=>Math.round(v/9.80665*1000)/1000;
+function calcLosa(p,m){
+  const L=p.losa, Lmax=mx(...m.lx,...m.ly,0);
+  const nR=+L.nRompe||0, Lef=Lmax/(nR+1);
+  const hmin=0.03*Lef*100, H=L.tc+L.hb, Lm=2*L.bn+2*L.bb;
+  const parts=[
+    {A:L.bn*L.hb,y:L.hb/2,Io:L.bn*L.hb**3/12},
+    {A:L.bn*L.hb,y:L.hb/2,Io:L.bn*L.hb**3/12},
+    {A:Lm*L.tc,y:H-L.tc/2,Io:Lm*L.tc**3/12}];
+  const sA=parts.reduce((s,q)=>s+q.A,0), cg=parts.reduce((s,q)=>s+q.A*q.y,0)/sA;
+  const It=parts.reduce((s,q)=>s+q.Io+q.A*(q.y-cg)**2,0);
+  const Imac=Lm*hmin**3/12, heq=Math.cbrt(12*It/Lm), Lperm=heq/0.03/100;
+  const area=Lm*Lm/1e4, Vt=Lm*Lm*H/1e6, Vb=L.bb*L.bb*L.hb*4/1e6, Vh=Vt-Vb;
+  // Peso propio por m²: loseta + nervios + alivianamiento
+  const loseta=L.tc/100*2.4, nervios=(Lm*Lm-4*L.bb*L.bb)*L.hb/1e6/area*2.4;
+  let pesoH, pesoB, gAl;
+  if(p.crit.pesoLosa==="plantilla"){pesoH=Vh*2.4; gAl=L.alivi==="flex"?L.gFlex:L.gBloque; pesoB=gAl*(L.hb/100)}
+  else{pesoH=loseta+nervios; gAl=L.alivi==="flex"?L.gFlex:L.gBloque;
+    pesoB=L.alivi==="flex"?4*L.bb*L.bb*L.hb/1e6/area*L.gFlex:L.nBloq*L.kgBloq/1000}
+  const pParedes=L.paredTipo==="livianas"?L.pLivianas:L.pPesadas;
+  const pesoLosa=pesoH+pesoB, CmCalc=pesoLosa+L.piso+L.techo+pParedes;
+  const Cm=p.crit.pesoLosa==="plantilla"&&L.CmFuente==="manual"?L.CmManual:CmCalc, Cv=L.Cv, Cu=1.2*Cm+1.6*Cv;
+  const combos=[["1","1.4 D",1.4*Cm],["2","1.2 D + 1.6 L",1.2*Cm+1.6*Cv],["5","1.2 D + 1.0 E + L",1.2*Cm+Cv,true],["7","0.9 D + 1.0 E",0.9*Cm,true]];
+  return {loseta,nervios,pParedes,gAl,combos,Lmax,hmin,H,Lm,cg,It,Imac,okI:It>Imac,heq,Lperm,okL:Lperm>=Lef,nR,Lef,area,Vt,Vb,Vh,pesoH,pesoB,pesoLosa,CmCalc,Cm,Cv,Cu};
+}
+
+function quadsOf(p,m){
+  const n=m.nodos.find(q=>q.i===p.sel.i&&q.j===p.sel.j)||m.nodos.find(q=>q.tipo==="interior")||m.nodos[0];
+  const c=p.cuad, pick=(k)=>c[k]==null||c[k]===""?n[k]:Number(c[k]);
+  const L1=pick("L1"),L2=pick("L2"),L3=pick("L3"),L4=pick("L4");
+  return {n,L1,L2,L3,L4,At:(L1/2+L2/2)*(L3/2+L4/2)};
+}
+
+function calcViga(p,q,Cu,bcol){
+  const V=p.viga, fc=p.mat.fc, fy=p.mat.fy;
+  const Lv=V.dir==="X"?mx(q.L1,q.L2):mx(q.L3,q.L4);
+  const Lt=V.dir==="X"?(q.L3+q.L4)/2:(q.L1+q.L2)/2;
+  const Me=Cu*Lt*(Lv-bcol)**2/8, Mdis=Me*0.65*0.85*V.Fm;
+  const hsug=sq(Mdis*1e5/0.145/fc/V.b)+V.rec;
+  const rel=V.h/V.b, okRel=rel>=1.1&&rel<=1.6;
+  const d=V.h-V.rec-V.fiEst/10-V.fiSup/20; // altura útil: rec + estribo + db/2
+  const pb=0.85*beta1(fc)*fc/fy*(6100/(6100+fy)), pmax=V.sismicidad==="ALTA"?0.5*pb:0.75*pb;
+  const disc=1-2*Mdis*1e5/0.85/0.9/fc/V.b/d**2;
+  const As=disc>=0?0.85*fc*V.b*d/fy*(1-sq(disc)):NaN;
+  const Asmin=mx(0.8*sq(fc),14)*V.b*d/fy, aS=A1(V.fiSup), aI=A1(V.fiInf);
+  const uN=x=>x!=null&&x!==""&&isFinite(x);
+  const nCorrAuto=mx(Math.ceil(Asmin/aS-1e-9),2); // las corridas solas deben cumplir As mín (ACI 18.6.3.1)
+  const nCorr=uN(V.nCorrU)?mx(2,Math.round(V.nCorrU)):nCorrAuto;
+  let nAdicAuto=isNaN(As)?NaN:mx(0,Math.floor((As-nCorr*aS)/aS)+1);
+  if(V.par==="si"&&(nCorr+nAdicAuto)%2)nAdicAuto++;
+  const nAdic=uN(V.nAdicU)?mx(0,Math.round(V.nAdicU)):nAdicAuto;
+  const nNeg=nCorr+nAdic, AsNeg=nNeg*aS;
+  const sepMin=mx(V.fiSup/10,2.54), sep=(V.b-2*V.rec-2*V.fiEst/10-nNeg*V.fiSup/10)/(nNeg-1);
+  const cuantNeg=AsNeg/V.b/d;
+  const AsPosReq=0.68*AsNeg; let nPosAuto=mx(2,Math.floor(AsPosReq/aI)+1,Math.ceil(Asmin/aI)); if(V.par==="si"&&nPosAuto%2)nPosAuto++; const nPos=uN(V.nPosU)?mx(2,Math.round(V.nPosU)):nPosAuto; const AsPos=nPos*aI;
+  const cuantPos=AsPos/V.b/d;
+  const sepMinI=mx(V.fiInf/10,2.54), sepInf=(V.b-2*V.rec-2*V.fiEst/10-nPos*V.fiInf/10)/(nPos-1);
+  const a=AsNeg*fy/0.85/fc/V.b, Mres=0.9*AsNeg*fy*(d-a/2)/1e5;
+  // Cortante por capacidad
+  const Mpr=(As_)=>1.25*As_*fy*(d-1.25*As_*fy/1.7/fc/V.b)/1e5;
+  const MprN=Mpr(AsNeg), MprP=Mpr(AsPos);
+  const Lcort=p.crit.luz==="nec"?(Lv-bcol):(Lv-bcol-V.h/25);
+  const Cuv=p.crit.qcap==="nec"&&LSC?(1.2+0.2*sdsOf(p))*LSC.Cm+1.0*LSC.Cv:Cu;
+  const Vug=(2*Lv-Lt)*Lt*Cuv/4, Vum=(MprN+MprP)/Lcort, Vu=Vug+Vum;
+  const Vc0=0.53*sq(fc)*V.b*d/1000;
+  const vcCero=p.crit.vc==="nec"&&Vum>=0.5*Vu;
+  const Vc=vcCero?0:Vc0;
+  const Vs=(Vu-0.75*Vc)/0.75, VsMax=2.1*sq(fc)*V.b*d/1000;
+  const Av=V.ramas*A1(V.fiEst);
+  const sCalc=d*Av*fy/Vs/1000;
+  const sMaxP=Math.floor(mn(d/4,6*V.fiSup/10,10)), sP=Math.floor(mn(sCalc,sMaxP));
+  const zProt=2*V.h, zCent=(Lv-bcol)*100-2*zProt;
+  const sMaxC=Math.floor(mn(d/2,8*V.fiSup/10,15));
+  const nEst=2*(Math.floor((zProt-5)/sP)+1)+mx(0,Math.ceil(zCent/sMaxC)-1);
+  return {Cuv,sepMinI,sepInf,okSepInf:sepInf>=sepMinI,nCorrAuto,nAdicAuto,nPosAuto,Lv,Lt,Me,Mdis,hsug,okH:V.h>=hsug,rel,okRel,d,pb,pmax,As,Asmin,nCorr,nAdic,nNeg,AsNeg,sepMin,sep,okSep:sep>=sepMin,
+    cuantNeg,okCuant:cuantNeg<pmax,okCorrMin:nCorr*aS>=Asmin-1e-6,okPosMin:AsPos>=Asmin-1e-6,okCuarto:nCorr*aS>=AsNeg/4-1e-6&&AsPos>=AsNeg/4-1e-6,AsPosReq,nPos,AsPos,cuantPos,okPos:AsPos>=AsNeg/2-1e-6,relPos:AsPos/AsNeg,a,Mres,okMres:Mres>Mdis,
+    MprN,MprP,Lcort,Vug,Vum,Vu,Vc0,Vc,vcCero,Vs,VsMax,okVs:Vs<=VsMax,Av,sCalc,sMaxP,sP,zProt,zCent,sMaxC,nEst};
+}
+
+function calcColumna(p,Cu,Pu=0){
+  const C=p.col, fc=p.mat.fc, fy=p.mat.fy, He=p.geo.He;
+  const Ag=C.a*C.p, N=2*C.varA+2*(C.varP-2);
+  const As=4*A1(C.fiEsq)+(N-4)*A1(C.fiLong), cuant=As/Ag;
+  const Po=(0.85*fc*(Ag-As)+As*fy)/1000, Pmax=0.8*Po;
+  const bc=C.a-2*C.rec, pc=C.p-2*C.rec; // núcleo hasta el borde exterior del estribo
+  const sepA=(bc-2*C.fiEst/10-2*C.fiEsq/10-(C.varA-2)*C.fiLong/10)/(C.varA-1);
+  const sepP=(pc-2*C.fiEst/10-2*C.fiEsq/10-(C.varP-2)*C.fiLong/10)/(C.varP-1);
+  const d=C.p-C.rec-C.fiEst/10-C.fiEsq/20, dp=C.p-d;
+  const c=0.003*d/0.005;
+  const Mcol=(((2*A1(C.fiEsq)*fy+(C.varA-2)*A1(C.fiLong)*fy)*(C.p/2-dp))*2+0.85*fc*C.a*(beta1(fc)*c)*(C.p/2-beta1(fc)*c/2))/1e5; // bloque a = β1·c
+  const Ach=bc*pc;
+  const Ash1=0.3*bc*C.s*fc/fy*(Ag/Ach-1), Ash2=0.09*bc*C.s*fc/fy;
+  const nl=mn(N,4+4*C.vinchas), kf=mx(1,fc/1785+0.6), kn=nl/(nl-2), ash3Aplica=Pu*1000>0.3*Ag*fc, Ash3=ash3Aplica?0.2*kf*kn*Pu*1000/(fy*Ach)*C.s*bc:0;
+  // misma revisión en la otra dirección (bc = p − 2 rec)
+  const AshP=mx(0.3*pc*C.s*fc/fy*(Ag/Ach-1),0.09*pc*C.s*fc/fy,ash3Aplica?0.2*kf*kn*Pu*1000/(fy*Ach)*C.s*pc:0);
+  const Ash=mx(Ash1,Ash2,Ash3,AshP), ash3Rige=ash3Aplica&&Ash3>=mx(Ash1,Ash2);
+  // separación de varillas apoyadas lateralmente (hx) y separación libre mínima
+  const dbE=C.fiEsq/10, dbL=C.fiLong/10, hxA=(bc-2*C.fiEst/10-dbE)/(C.vinchas+1), hxP=(pc-2*C.fiEst/10-dbE)/(C.vinchas+1);
+  const hx=mx(hxA,hxP), hxLim=(ash3Aplica||fc>700)?20:35, todasApoyadas=nl>=N;
+  const sepLibMin=mx(1.5*mx(dbE,dbL),4);
+  const AshReal=(2+C.vinchas)*A1(C.fiEst);
+  const hv=p.viga.h;
+  const Lo=p.crit.lo==="nec"?mx(C.a,C.p,(He*100-hv)/6,45):mx(C.a,C.p,He*12.5,45);
+  const dbMin=mn(C.fiEsq,C.fiLong)/10, sMaxC=Math.floor(mn(mn(C.a,C.p)/4,6*dbMin,10)), sMaxCen=Math.floor(mn(6*dbMin,15));
+  const zCent=He*100-2*Lo, nEst=Math.floor(zCent/sMaxCen)+1+Math.floor(2*Lo/sMaxC)+1;
+  return {Pu,nl,AshP,hx,hxLim,okHx:hx<=hxLim,todasApoyadas,okApoyo:!(ash3Aplica||fc>700)||todasApoyadas,sepLibMin,okSepMin:mn(sepA,sepP)>=sepLibMin,Ag,N,As,cuant,okCuant:cuant>=0.01&&cuant<=0.03,Po,Pmax,bc,pc,sepA,sepP,okSepA:sepA<15,okSepP:sepP<15,d,dp,c,Mcol,Ach,Ash1,Ash2,Ash3,ash3Aplica,ash3Rige,kf,kn,Ash,AshReal,okAsh:AshReal>=Ash,
+    Lo,sMaxC,okS:C.s<=sMaxC,sMaxCen,zCent,nEst};
+}
+
+// Mn de la columna (t·m) para una carga axial P (t), por compatibilidad de deformaciones (ACI 22.2)
+function mnCol(C,fc,fy,P){
+  const Es=2.04e6, ey=fy/Es, b1=beta1(fc), h=C.p, cov=C.rec+C.fiEst/10;
+  const capas=[]; const yT=cov+C.fiEsq/20, yB=h-yT, nm=C.varP-2;
+  capas.push({y:yT,A:2*A1(C.fiEsq)+(C.varA-2)*A1(C.fiLong)});
+  for(let i=1;i<=nm;i++)capas.push({y:yT+(yB-yT)*i/(nm+1),A:2*A1(C.fiLong)});
+  capas.push({y:yB,A:2*A1(C.fiEsq)+(C.varA-2)*A1(C.fiLong)});
+  const est=(c)=>{const a=mn(b1*c,h);let Pn=0.85*fc*a*C.a,Mn=0.85*fc*a*C.a*(h/2-a/2);
+    capas.forEach(L=>{const e=0.003*(c-L.y)/c;let f=mx(-fy,mn(fy,e*Es));if(L.y<a)f-=0.85*fc;Pn+=L.A*f;Mn+=L.A*f*(h/2-L.y)});
+    return {Pn:Pn/1000,Mn:Mn/1e5}};
+  const target=mx(P,0); let lo=0.5, hi=5*h; if(est(hi).Pn<target)return 0;
+  for(let i=0;i<80;i++){const m=(lo+hi)/2; if(est(m).Pn<target)lo=m; else hi=m}
+  return mx(est(hi).Mn,0);
+}
+// Agrupa elementos ordenados por su demanda w en ≤ k grupos contiguos, minimizando el exceso Σ(máx del grupo − w)
+function agruparEnv(items,k){
+  const a=items.slice().sort((x,y)=>x.w-y.w), n=a.length; if(!n)return [];
+  k=mn(k,n); const cost=(i,j)=>{let M=a[j].w,c=0;for(let t=i;t<=j;t++)c+=M-a[t].w;return c};
+  const D=[...Array(k+1)].map(()=>Array(n).fill(Infinity)), B=[...Array(k+1)].map(()=>Array(n).fill(0));
+  for(let j=0;j<n;j++)D[1][j]=cost(0,j);
+  for(let g=2;g<=k;g++)for(let j=0;j<n;j++)for(let i=1;i<=j;i++){const c=D[g-1][i-1]+cost(i,j);if(c<D[g][j]){D[g][j]=c;B[g][j]=i}}
+  let g=k; while(g>1&&D[g-1][n-1]<=D[g][n-1])g--;
+  const out=[]; let j=n-1;
+  for(;g>=1;g--){const i=g>1?B[g][j]:0;out.unshift(a.slice(i,j+1));j=i-1}
+  return out;
+}
+function calcPisos(p,m,Cu){
+  // Ag necesaria por tipo de columna y por piso (Pu acumulado de los pisos superiores)
+  const C=p.col, fc=p.mat.fc, fy=p.mat.fy, n=p.geo.pisos, g=mx(1,p.geo.grupo|0);
+  const AtT={interior:0,medianero:0,esquina:0};
+  m.nodos.forEach(q=>{AtT[q.tipo]=mx(AtT[q.tipo],q.At)});
+  const lado=(Ag)=>mx(30,ceil(sq(Ag)/5)*5);
+  const filas=[];
+  for(let f=1;f<=n;f++){
+    const arriba=n-f+1, r={piso:f,arriba};
+    for(const t in AtT){const Pu=AtT[t]*Cu*arriba*C.Fm, Ag=C.k*Pu*1000/(0.85*fc+0.012*fy);r[t]={Pu,Ag,lado:lado(Ag)}}
+    filas.push(r);
+  }
+  const grupos=[];
+  for(let f0=1;f0<=n;f0+=g){
+    const f1=mn(n,f0+g-1), gov=filas[f0-1];
+    grupos.push({desde:f0,hasta:f1,interior:gov.interior.lado,medianero:gov.medianero.lado,esquina:gov.esquina.lado,req:{interior:gov.interior.lado,medianero:gov.medianero.lado,esquina:gov.esquina.lado},sube:{}});
+  }
+  // Cambio de sección: las varillas se doblan dentro del peralte de la viga con pendiente ≤ 1:6
+  // → reducción por lado ≤ hv/6 y < 7.5 cm (ACI 10.7.4.2: con 7.5 cm o más no se doblan, se usan dowels);
+  //   reducción total por cambio redondeada a 5 cm hacia abajo
+  const redMax=mx(5,Math.floor(mn(2*p.viga.h/6,2*7.49)/5)*5);
+  const TT=["interior","medianero","esquina"].filter(t=>AtT[t]>0), kT=mx(1,Math.round(p.col.tiposMax||3));
+  for(let k=0;k<grupos.length;k++){
+    if(k>0)for(const t of TT){const lim=grupos[k-1][t]-redMax; if(grupos[k][t]<lim){grupos[k][t]=lim;grupos[k].sube[t]=true}}
+    // pocos tamaños por grupo de pisos: se agrupan por envolvente (manda el mayor)
+    const items=TT.map(t=>({t,w:grupos[k][t]}));
+    agruparEnv(items,kT).forEach(g=>{const M=mx(...g.map(x=>x.w));g.forEach(x=>{if(grupos[k][x.t]<M){grupos[k][x.t]=M;grupos[k].une=grupos[k].une||{};grupos[k].une[x.t]=true}})});
+  }
+  const ladoNodo=(nodo,f)=>{const gr=grupos.find(x=>f>=x.desde&&f<=x.hasta);return AtT[nodo.tipo]>0?gr[nodo.tipo]:30};
+  return {AtT,filas,grupos,ladoNodo,redMax};
+}
+
+function calcNudo(p,q,vg,cl,dir,PuN){
+  const fc=p.mat.fc, fy=p.mat.fy, C=p.col, V=p.viga;
+  const gamma=p.nudo&&p.nudo.gamma>0?p.nudo.gamma:GAMMA[q.n.tipo];
+  const ncol=Number(p.crit.ncol);
+  // vigas que llegan en la dirección analizada (en un borde llega una sola)
+  const d_=dir||V.dir, Q=q.L1!=null?q:q.n, nb=d_==="X"?(Q.L1>0)+(Q.L2>0):(Q.L3>0)+(Q.L4>0);
+  const Pu=PuN!=null?PuN:(cl.Pu||0), nP=mx(1,p.geo.pisos);
+  const MnAbajo=mnCol(C,fc,fy,Pu), MnArriba=mnCol(C,fc,fy,Pu*(nP-1)/nP);
+  const aci=p.crit.mcol!=="plantilla", MnV=(As_)=>As_*fy*(vg.d-As_*fy/(1.7*fc*V.b))/1e5;
+  // ACI 18.7.3.2: Σ Mn columnas (arriba y abajo, con su Pu) ≥ 1.2 Σ Mn vigas (fy, no 1.25 fy)
+  const sMcol=aci?(nP>1?MnAbajo+MnArriba:MnAbajo):cl.Mcol*ncol;
+  const sMpr=nb>=2?vg.MprN+vg.MprP:mx(vg.MprN,vg.MprP);
+  const sMvig=aci?(nb>=2?MnV(vg.AsNeg)+MnV(vg.AsPos):MnV(vg.AsNeg)):sMpr, rel=sMcol/sMvig;
+  const T1=1.25*vg.AsNeg*fy/1000, T2=nb>=2?1.25*vg.AsPos*fy/1000:0, Vcol=sMpr/p.geo.He;
+  const Vj=T1+T2-Vcol, Aj=(V.b+C.a)/2*C.p, Vn=0.85*gamma*sq(fc)*Aj/1000;
+  const confina=V.b>=0.75*C.a;
+  return {aci,nb,Pu,MnAbajo,MnArriba,gamma,ncol,sMcol,sMvig,rel,okFuerte:rel>=1.2,T1,T2,Vcol,Vj,Aj,Vn,okVj:Vn>Vj,okVt:C.p>V.h,adh:20*V.fiSup/10,okAdh:C.p>20*V.fiSup/10,confina};
+}
+
+function calcMuro(p){
+  const M=p.muro, fc=p.mat.fc, fis=num(M.fis), out=[];
+  let Htop=0;
+  for(let k=0;k<M.n;k++){
+    const Hb=Htop+M.H, P1=M.g*Htop*M.ka, P2=M.g*Hb*M.ka;
+    const Emp=(P1+P2)/2*M.H, Wr=Emp*1.33/M.H, Mu=Wr*M.H**2/10;
+    const esp=mx(sq(Mu*1e5/0.145/fc/100)+M.rec,20);
+    const Asmin=0.0018*100*esp, Ascal=30*Mu/(esp-M.rec), As=mx(Asmin,Ascal);
+    const fi=fis[k]||fis.at(-1)||12, sep=0.785*fi*fi/As;
+    out.push({nivel:k+1,Htop,Hb,P1,P2,Emp,Wr,Mu,esp,Asmin,Ascal,As,fi,sep,ok:sep<mn(3*esp,45)});
+    Htop=Hb;
+  }
+  return out;
+}
+
+function calcTorsion(p){
+  const T=p.tors, fc=p.mat.fc, fy=p.mat.fy;
+  const Ppv=T.b*T.h/1e4*2.4, Ppl=T.vol*T.hl*2.4, Cvl=T.Cv*T.vol;
+  const Cu=1.2*(Ppv+Ppl)+1.6*Cvl, Mu=Cu*T.L**2/10;
+  const d=T.h-T.rec-1-0.8, hmin=sq(Mu*1e5/0.145/fc/T.b)+T.rec;
+  const As=30*Mu/d, nAs=Math.floor(As/A1(T.fi))+1;
+  const Mt=Cvl*0+Cu*T.vol/2;
+  const c1=T.h-T.hl*100, c1lim=4*T.hl*100;
+  const Acp=T.b*T.h+(T.h-T.hl*100)*T.hl*100;
+  const Pcp=2*T.b+2*(T.h-T.hl*100)+T.h+(T.h-T.hl*100)+T.hl*100;
+  const Tumbral=0.75*0.27*sq(fc)*Acp**2/Pcp/1e5;
+  const xo=T.b-2*T.rec-2-T.fi/10, yo=T.h-2*T.rec-T.fi/10, Aoh=xo*yo, Ph=2*xo+2*yo, Ao=0.85*Aoh;
+  const Vu=Cu*T.L/2;
+  const f1=sq((Vu*1000/T.b/d)**2+(Mt*1e5*Ph/1.7/Aoh**2)**2), f2=0.75*(0.53*sq(fc)+2.1*sq(fc));
+  const Ats=Mt*1e5/0.75/2/Ao/fy;
+  const Vc=0.53*sq(fc)*T.b*d/1000, Vs=(Vu-0.75*Vc)/0.75, Vsmax=2.1*sq(fc)*T.b*d/1000;
+  const Avs=mx(Vs*1000/d/fy,0), Amin1=0.2*sq(fc)*T.b/fy, Amin2=3.5*T.b/fy, Avsd=mx(Avs,Amin1,Amin2);
+  const sCalc=A1(T.fiEst)/(Ats+Avsd/2), sMax=mn(d/4,6*T.fi/10,10,Ph/8,30), s=mn(sCalc,sMax);
+  const Almin=mx(1.33*sq(fc)*Acp/fy-mx(Ats,1.75*T.b/fy)*Ph,0), Al=mx(Ats*Ph,Almin), nAl=Math.floor(Al/A1(T.fiLong))+1;
+  return {Ppv,Ppl,Cvl,Cu,Mu,d,hmin,okH:T.h>hmin,As,nAs,Mt,c1,c1lim,okDim:c1<c1lim,Acp,Pcp,Tumbral,chequea:Mt>=Tumbral,xo,yo,Aoh,Ph,Ao,Vu,f1,f2,okSec:f1<f2,Ats,Vc,Vs,Vsmax,okVs:Vs<Vsmax,Avs,Amin1,Amin2,Avsd,sCalc,sMax,s,Al,nAl};
+}
+
+function calcSismo(p,m,ls,pz){
+  const S=p.sis, zi=ZIDX[S.zona], Z=ZONAS[S.zona], eta=ETA[S.region];
+  const Fa=FA[S.suelo][zi], Fd=FD[S.suelo][zi], Fs=FS[S.suelo][zi], r=S.suelo==="E"?1.5:1;
+  const Tc=0.55*Fs*Fd/Fa;
+  const Sa=(T)=>T<=Tc?eta*Z*Fa:eta*Z*Fa*(Tc/T)**r;
+  const hn=S.hn>0?S.hn:p.geo.pisos*p.geo.He, Ta=S.Ct*hn**S.alfa;
+  let T=Ta, Tnota="Método 1 (Ct·hn^α)";
+  if(S.Tan>0){ if(p.crit.tsis==="nec"){T=mn(S.Tan,1.3*Ta);Tnota=S.Tan>1.3*Ta?"Analítico limitado a 1.3·Ta":"Analítico (ETABS)"} else {T=S.Tan;Tnota="Analítico (ETABS), sin límite"} }
+  const Tsa=p.crit.sa==="plantilla"?Math.floor(T*10+1e-9)/10:T, SaT=Sa(Tsa), Cs=S.I*SaT/S.R/S.fp/S.fe;
+  const k=T<=0.5?1:(T<2.5?0.75+0.5*T:2);
+  const Atot=S.Aover>0?S.Aover:m.Aplanta*p.geo.pisos;
+  const Wpl=Atot*ls.Cm*S.fW;
+  // Peso con elementos predimensionados
+  const hv=p.viga.h-ls.H, bv=p.viga.b;
+  const Lvig=m.lx.reduce((s,l)=>s+l,0)*m.ys.length+m.ly.reduce((s,l)=>s+l,0)*m.xs.length;
+  let Wel=0; const pisosW=[];
+  for(let f=1;f<=p.geo.pisos;f++){
+    const wl=(ls.Cm+S.pCv/100*ls.Cv)*m.Aplanta, wv=Lvig*bv*mx(hv,0)/1e4*2.4;
+    const wc=m.nodos.reduce((s,nd)=>s+(pz.ladoNodo(nd,f)/100)**2*p.geo.He*2.4,0);
+    const w=wl+wv+wc; Wel+=w; pisosW.push({f,wl,wv,wc,w});
+  }
+  const W=S.metodoW==="elementos"?Wel:Wpl;
+  const V=Cs*W;
+  const hs=pisosW.map(x=>x.f*p.geo.He);
+  const wi=pisosW.map(x=>S.metodoW==="elementos"?x.w:W/p.geo.pisos);
+  const den=wi.reduce((s,w,ix)=>s+w*hs[ix]**k,0);
+  const dist=wi.map((w,ix)=>({f:ix+1,h:hs[ix],w,Fx:V*w*hs[ix]**k/den}));
+  let acc=0; for(let ix=dist.length-1;ix>=0;ix--){acc+=dist[ix].Fx;dist[ix].Vx=acc}
+  const AcolG=m.nodos.reduce((s,nd)=>s+(pz.ladoNodo(nd,1)/100)**2,0);
+  const Acol=S.AcolD>0?S.AcolD:AcolG, AcolT=S.AcolT>0?S.AcolT:AcolG;
+  const Ad=S.Adens>0?S.Adens:Atot, dens=Acol/Ad, densTxt=dens<0.0015?"Rechazado":(dens<0.003?"OK":"Sobredimensionado");
+  const Vt=S.Vdin>0?mx(S.Vdin,V):V, tau=Vt/(AcolT*1e4)*1000, tauMax=0.53*sq(p.mat.fc);
+  const dix=0.75*S.R*S.dx, diy=0.75*S.R*S.dy;
+  const fD=(+S.pDin||100)/100, corrDin=S.Vdin>0?(S.Vdin>=fD*V?1:fD*V/S.Vdin):null, dLim=+S.derivaLim||0.02;
+  return {Z,eta,Fa,Fd,Fs,r,Tc,Sa,hn,Ta,T,Tsa,Tnota,SaT,AcolT,Vt,Cs,k,Atot,Wpl,Wel,W,V,dist,pisosW,Lvig,Acol,dens,densTxt,tau,tauMax,okTau:tau<tauMax,dix,diy,okDx:dix<=dLim,okDy:diy<=dLim,dLim,okMx:S.masaX>=90,okMy:S.masaY>=90,corrDin};
+}
+
+/* ============================================================
+   TODAS LAS VIGAS Y NUDOS DE LA MALLA (diseño por elemento y tipos)
+   ============================================================ */
+const sv_=(no,warn)=>no.length?"no":(warn.length?"warn":"ok");
+const fl_=(a)=>a.filter(x=>x[0]).map(x=>x[1]);
+function vigaEn(p,m,Cu,i,j,dir){
+  const n=m.nodos.find(x=>x.i===i&&x.j===j), L=dir==="X"?m.lx[i]:m.ly[j];
+  const q=dir==="X"?{n,L1:L,L2:0,L3:n.L3,L4:n.L4}:{n,L1:n.L1,L2:n.L2,L3:L,L4:0};
+  // corrido superior redondeado hacia arriba para cumplir As mín = 14 b d / fy
+  const pp={...p,viga:{...p.viga,dir,nCorrU:null,nAdicU:null,nPosU:null}}; // corrido automático ≥ As mín
+  const v=calcViga(pp,q,Cu,p.col.a/100);
+  const nj=dir==="X"?LET[j]+(i+2):LET[j+1]+(i+1);
+  const no=fl_([[!v.okH,"h < h sugerida"],[!v.okMres,"φMn < Mdis"],[!v.okVs,"Vs > máx"],[!v.okCuant,"ρ > ρmax"],[!v.okSep,"varillas sup. muy juntas"],[!v.okSepInf,"varillas inf. muy juntas"]]);
+  const warn=fl_([[v.okH&&p.viga.h<1.05*v.hsug,"h justa"]]);
+  return {id:`${n.id}–${nj}`,dir,eje:dir==="X"?LET[j]:String(i+1),i,j,ni:n.id,nj,L,v,no,warn,s:sv_(no,warn)};
+}
+function calcTodos(p,m,ls,cl){
+  const Cu=ls.Cu, vigas=[];
+  m.nodos.forEach(n=>{if(n.i<m.lx.length)vigas.push(vigaEn(p,m,Cu,n.i,n.j,"X"));if(n.j<m.ly.length)vigas.push(vigaEn(p,m,Cu,n.i,n.j,"Y"))});
+  // tipos de viga: mismo armado y misma separación de estribos
+  vigas.forEach(b=>{b.an=calcAnclaje(p,b.v,cl)});
+  // tipos de viga: pocos tipos, agrupados por envolvente de acero (manda la viga más cargada de cada grupo)
+  const kV=mx(1,Math.round(p.viga.tiposMax||3));
+  const tiposV=agruparEnv(vigas.map(b=>({b,w:b.v.AsNeg+b.v.AsPos+1e-3/b.v.sP})),kV).map((arr,k)=>{
+    const id="V"+(k+1), bs=arr.map(x=>x.b); bs.forEach(b=>b.tipo=id);
+    const gov=bs.reduce((a,c)=>c.v.Me>a.v.Me?c:a);
+    const env={nCorr:mx(...bs.map(b=>b.v.nCorr)),nAdic:mx(...bs.map(b=>b.v.nAdic)),nPos:mx(...bs.map(b=>b.v.nPos)),sP:mn(...bs.map(b=>b.v.sP)),sMaxC:mn(...bs.map(b=>b.v.sMaxC)),Me:gov.v.Me,Vu:mx(...bs.map(b=>b.v.Vu))};
+    return {id,vigas:bs,gov,v:env,s:bs.some(b=>b.s==="no")?"no":(bs.some(b=>b.s==="warn")?"warn":"ok")}});
+  // nudos y columnas
+  const fc=p.mat.fc, fy=p.mat.fy, phiPn=0.65*cl.Pmax;
+  const nudos=m.nodos.map(n=>{
+    const adj=vigas.filter(b=>b.ni===n.id||(b.dir==="X"?(b.j===n.j&&b.i+1===n.i):(b.i===n.i&&b.j+1===n.j)));
+    const dirs={};
+    ["X","Y"].forEach(d=>{const bs=adj.filter(b=>b.dir===d);if(!bs.length)return;
+      const b=bs.reduce((a,c)=>c.v.MprN+c.v.MprP>a.v.MprN+a.v.MprP?c:a);
+      dirs[d]=calcNudo(p,{n},b.v,cl,d,n.At*Cu*p.geo.pisos*p.col.Fm);dirs[d].viga=b.id});
+    const ds=Object.values(dirs), rel=ds.length?mn(...ds.map(x=>x.rel)):Infinity, rVj=ds.length?mx(...ds.map(x=>x.Vj/x.Vn)):0;
+    const Pu=n.At*Cu*p.geo.pisos*p.col.Fm, Ag=p.col.k*Pu*1000/(0.85*fc+0.012*fy), lado=mx(30,ceil5(sq(Ag)));
+    const no=fl_([[Pu>phiPn,"Pu > φPn de la columna tipo"],[rel<1.2,"ΣMcol/ΣMvig < 1.2"],[rVj>1,"Cortante en el nudo"]]);
+    const warn=fl_([[rel>=1.2&&rel<1.4,"ΣM al límite"],[Pu<=phiPn&&Pu>0.9*phiPn,"Pu al límite"]]);
+    return {n,id:n.id,tipoN:n.tipo,Pu,phiPn,Ag,lado,dirs,rel,rVj,no,warn,s:sv_(no,warn)};
+  });
+  const kC=mx(1,Math.round(p.col.tiposMax||3));
+  const tiposC=agruparEnv(nudos.map(d=>({d,w:d.lado})),kC).reverse().map((arr,k)=>{const id="C"+(k+1),ds=arr.map(x=>x.d),l=mx(...ds.map(d=>d.lado));ds.forEach(d=>{d.tipo=id;d.ladoTipo=l});
+    return {id,lado:l,nudos:ds,PuMax:mx(...ds.map(d=>d.Pu)),s:ds.some(d=>d.s==="no")?"no":(ds.some(d=>d.s==="warn")?"warn":"ok")}});
+  return {vigas,tiposV,nudos,tiposC};
+}
+function tablaVigasHTML(R){
+  const T_=R.todos, V=P.viga, nNo=T_.vigas.filter(b=>b.s==="no").length;
+  const fic=P.ficha&&P.ficha.tipo==="viga"?fichaHTML(R):"";
+  return `<div class="card" style="grid-column:1/-1"><h2>Todas las vigas de la malla</h2>
+  <p class="note">Cada viga se diseña con su propia luz y su ancho tributario, con la sección ${V.b}×${V.h} y los diámetros escogidos arriba (ø${V.fiSup} sup., ø${V.fiInf} inf., estribo ø${V.fiEst}). El número de varillas sale del cálculo de cada una. Las vigas con el mismo armado forman un tipo. ${nNo?`<span class="pill no">${nNo} de ${T_.vigas.length} no cumplen</span>`:`<span class="pill ok">Las ${T_.vigas.length} cumplen</span>`} Toque una fila para ver su ficha.</p>
+  ${fic}
+  <div class="fields" style="max-width:420px">${fld("viga.tiposMax","Máximo de tipos de viga","",{options:[["1","1"],["2","2"],["3","3"],["4","4"],["5","5"]]})}</div>
+  <h3>Tipos de viga</h3><p class="note">Cada tipo toma la envolvente de sus vigas: el mayor número de varillas y la menor separación de estribos.</p><div class="tbl"><table><thead><tr><th></th><th>Tipo</th><th>Cant.</th><th>Superior</th><th>Inferior</th><th>Estribos 2h / centro</th><th>Me máx t·m</th><th>Ve máx t</th><th>Vigas</th></tr></thead><tbody>
+  ${T_.tiposV.map(t=>`<tr><td>${dot(t.s)}</td><td><b>${t.id}</b></td><td class="v">${t.vigas.length}</td><td>${t.v.nCorr}ø${V.fiSup} + ${fmt(t.v.nAdic,0)}ø${V.fiSup}</td><td>${t.v.nPos}ø${V.fiInf}</td><td>ø${V.fiEst} @${t.v.sP} / @${t.v.sMaxC}</td><td class="v">${fmt(t.v.Me)}</td><td class="v">${fmt(t.v.Vu)}</td><td class="muted" style="font-size:12px">${t.vigas.map(b=>b.id).join(", ")}</td></tr>`).join("")}
+  </tbody></table></div>
+  <h3>Detalle por viga</h3><div class="tbl"><table><thead><tr><th></th><th>Viga</th><th>Tipo</th><th>Dir</th><th>Eje</th><th>L m</th><th>Lt m</th><th>Me t·m</th><th>h sug. cm</th><th>Sup.</th><th>Inf.</th><th>Ve t</th><th>l_d sup. cm</th><th>Bastón cm</th><th>Observación</th></tr></thead><tbody>
+  ${T_.vigas.map(b=>{const on=P.ficha&&P.ficha.tipo==="viga"&&P.ficha.dir===b.dir&&P.ficha.i===b.i&&P.ficha.j===b.j;return `<tr class="beam rowlink ${on?"key":""}" data-i="${b.i}" data-j="${b.j}" data-dir="${b.dir}" tabindex="0"><td>${dot(b.s)}</td><td>${b.id}</td><td><b>${b.tipo}</b></td><td>${b.dir}</td><td>${b.eje}</td><td class="v">${fmt(b.L)}</td><td class="v">${fmt(b.v.Lt)}</td><td class="v">${fmt(b.v.Me)}</td><td class="v">${fmt(b.v.hsug,1)}</td><td>${b.v.nCorr}+${fmt(b.v.nAdic,0)}ø${V.fiSup}</td><td>${b.v.nPos}ø${V.fiInf}</td><td class="v">${fmt(b.v.Vu)}</td><td class="v">${Math.ceil(b.an.sup.ld)}</td><td class="v">${b.an.Lbaston}</td><td class="muted" style="font-size:12px">${[...b.no,...b.warn].join(" · ")||"Cumple"}</td></tr>`}).join("")}
+  </tbody></table></div></div>`;
+}
+function tablaColumnasHTML(R){
+  const T_=R.todos, C=P.col, nNo=T_.nudos.filter(d=>d.Pu>d.phiPn).length;
+  return `<div class="card" style="grid-column:1/-1"><h2>Columnas de toda la malla</h2>
+  <p class="note">Sección necesaria en la base de cada columna con su propia área tributaria: Ag = ${P.col.k}·Pu/(0.85 f'c + 0.012 fy), redondeada a 5 cm. Se agrupan en ${P.col.tiposMax} tamaños como máximo (casilla "Tamaños de columna" arriba), y en cada tipo manda la columna mayor. La sección tipo ${C.a}×${C.p} da φPn = ${fmt(0.65*R.cl.Pmax,0)} t. ${nNo?`<span class="pill no">${nNo} columnas con Pu > φPn</span>`:`<span class="pill ok">Todas con Pu ≤ φPn</span>`}</p>
+  <h3>Tipos de columna (planta baja)</h3><div class="tbl"><table><thead><tr><th></th><th>Tipo</th><th>Sección cm</th><th>Cant.</th><th>Pu máx t</th><th>Columnas</th></tr></thead><tbody>
+  ${T_.tiposC.map(t=>`<tr><td>${dot(t.nudos.some(d=>d.Pu>d.phiPn)?"no":"ok")}</td><td><b>${t.id}</b></td><td>${t.lado} × ${t.lado}</td><td class="v">${t.nudos.length}</td><td class="v">${fmt(t.PuMax,1)}</td><td class="muted" style="font-size:12px">${t.nudos.map(d=>d.id).join(", ")}</td></tr>`).join("")}
+  </tbody></table></div></div>`;
+}
+function tablaNudosHTML(R){
+  const T_=R.todos, nNo=T_.nudos.filter(d=>d.s==="no").length;
+  return `<div class="card" style="grid-column:1/-1"><h2>Todos los nudos de la malla</h2>
+  <p class="note">En cada nudo se chequea, en X y en Y, la viga más fuerte que llega: columna fuerte–viga débil (≥ 1.2) y cortante en el nudo, con γ según sea interior, medianero o esquina, y la carga axial frente a la columna tipo. ${nNo?`<span class="pill no">${nNo} de ${T_.nudos.length} no cumplen</span>`:`<span class="pill ok">Los ${T_.nudos.length} cumplen</span>`} Toque una fila para ver su ficha.</p>
+  <div class="tbl"><table><thead><tr><th></th><th>Nudo</th><th>Tipo</th><th>Col.</th><th>At m²</th><th>Pu t</th><th>Lado req. / tipo cm</th><th>ΣM X</th><th>ΣM Y</th><th>Vj/Vn máx</th><th>Observación</th></tr></thead><tbody>
+  ${T_.nudos.map(d=>`<tr class="node rowlink ${P.sel.i===d.n.i&&P.sel.j===d.n.j?"key":""}" data-i="${d.n.i}" data-j="${d.n.j}" tabindex="0"><td>${dot(d.s)}</td><td>${d.id}</td><td>${d.tipoN}</td><td><b>${d.tipo}</b></td><td class="v">${fmt(d.n.At)}</td><td class="v">${fmt(d.Pu,1)}</td><td class="v">${d.lado} / ${d.ladoTipo}</td><td class="v">${d.dirs.X?fmt(d.dirs.X.rel,2):"—"}</td><td class="v">${d.dirs.Y?fmt(d.dirs.Y.rel,2):"—"}</td><td class="v">${fmt(d.rVj,2)}</td><td class="muted" style="font-size:12px">${[...d.no,...d.warn].join(" · ")||"Cumple"}</td></tr>`).join("")}
+  </tbody></table></div></div>`;
+}
+
+/* ============================================================
+   ANCLAJE Y TRASLAPES (ACI 318-25 / NEC-SE-HM, kg/cm²)
+   ============================================================ */
+function ldSimpl(fy,fc,db,psi,buen){const C=db<=1.8?(buen?6.7:4.5):(buen?5.4:3.5);return mx(fy*psi/(C*sq(mn(fc,700)))*db,30)}
+function calcAnclaje(p,v,cl){
+  const V=p.viga, C=p.col, A=p.anc, fc=mn(p.mat.fc,700), fy=p.mat.fy, rf=sq(fc), lam=1;
+  const psiG=fy>4200?1.15:1.0;
+  const out={};
+  const una=(top)=>{
+    const db=(top?V.fiSup:V.fiInf)/10, n=top?v.nNeg:v.nPos, sepL=top?v.sep:v.sepInf;
+    const psiT=top&&V.h>30?1.3:1.0, cover=V.rec+V.fiEst/10;
+    const psiE=A.epox==="si"?(cover<3*db||sepL<6*db?1.5:1.2):1.0, te=mn(psiT*psiE,1.7), psiS=db<=1.8?0.8:1.0;
+    const buen=sepL>=db&&cover>=db;
+    const lS=ldSimpl(fy,fc,db,te*psiG,buen);
+    const cb=mn(V.rec+V.fiEst/10+db/2,(sepL+db)/2), Atr=V.ramas*A1(V.fiEst), s=v.sMaxC, Ktr=40*Atr/(s*n);
+    const ratio=mn((cb+Ktr)/db,2.5);
+    const lG=mx(fy/(3.5*lam*rf)*te*psiS*psiG/ratio*db,30);
+    const ld=A.metodo==="general"?lG:lS;
+    return {db,n,psiT,psiE,te,psiS,psiG,buen,lS,lG,ld,cb,Ktr,ratio,s};
+  };
+  out.sup=una(true); out.inf=una(false);
+  // gancho en el nudo exterior (sísmico)
+  const db=V.fiSup/10, ldh=mx(fy*db/(17.2*lam*rf),8*db,15);
+  const disp=C.p-(C.rec+C.fiEst/10)-C.fiEsq/10;
+  out.ldh=ldh; out.disp=disp; out.okLdh=ldh<=disp; out.cola=12*db; out.doblez=(V.fiSup<=25?6:8)*db;
+  {const fyM=fy/10.197, fcM=fc/10.197, psiC=fcM<42?fcM/105+0.6:1; out.ldhFuera=mx(fyM*1.6*1.25*psiC/(23*lam*sq(fcM))*(db*10)**1.5/10,8*db,15)}
+  out.rectaInf=2.5*mx(fy*(V.fiInf/10)/(17.2*lam*rf),8*V.fiInf/10,15); out.rectaSup=3.25*ldh;
+  out.adh=20*db; out.okAdh=C.p>=out.adh;
+  // compresión en columnas
+  const psiR=C.fiEst>=12&&C.s<=10?0.75:1.0;
+  const ldc=(d)=>mx(fy*psiR/(13.3*lam*rf)*d,0.0042*fy*psiR*d,20);
+  out.psiR=psiR; out.ldcEsq=ldc(C.fiEsq/10); out.ldcLong=ldc(C.fiLong/10);
+  // traslapes
+  const claseA=A.asRatio>=2;
+  out.claseA=claseA; out.trSup=mx((claseA?1:1.3)*out.sup.ld,30); out.trInf=mx((claseA?1:1.3)*out.inf.ld,30);
+  out.trSupS=mx(1.3*out.sup.lS,30); out.trSupG=mx(1.3*out.sup.lG,30);
+  out.trComp=mx(0.007*fy*C.fiLong/10,30);
+  out.sTr=Math.floor(mn(v.d/4,10)); out.zonaLibre=2*V.h;
+  // corte de bastones: punto teórico con la envolvente de capacidad (lado del Mpr negativo)
+  const bc=C.a/100, ln=v.Lv-bc, w=v.Me*8/ln**2, aC=v.nCorr*A1(V.fiSup)*fy/(0.85*p.mat.fc*V.b);
+  const phiMnC=0.9*v.nCorr*A1(V.fiSup)*fy*(v.d-aC/2)/1e5;
+  const M=(x)=>-v.MprN+(v.MprN+v.MprP)*x/ln+w*x*(ln-x)/2;
+  let xt=0; for(let i=0;i<=400;i++){const x=ln*i/400;if(M(x)>=-phiMnC){xt=x;break}}
+  out.phiMnC=phiMnC; out.xTeo=xt*100; out.ext=mx(v.d,12*db);
+  out.Lbaston=ceil5(mx(out.sup.ld,out.xTeo+out.ext));
+  out.l2=mx(v.d,12*db,ln*100/16);
+  return out;
+}
+const r5=x=>ceil5(x);
+function dwgGancho(an){
+  // ACI 18.8.2.2: la barra de la viga llega hasta la cara opuesta del núcleo confinado de la columna y ahí termina en gancho.
+  // ACI 25.3.1: gancho de 90° = doblez con diámetro interior 6db (ø10–25) u 8db (ø28–32) + extensión recta 12db desde el final del doblez.
+  // l_dh (ACI 18.8.5.1) es la longitud MÍNIMA desde la cara de la columna hasta el borde exterior del gancho.
+  const V=P.viga, C=P.col, k=5, pad=30, hc=C.p, db=V.fiSup/10, dbi=V.fiInf/10, Lb=30;
+  const Dint=(V.fiSup<=25?6:8)*db, R=Dint/2+db/2, tail=12*db;
+  const top=26, Hc=mx(top+V.h+24,top+V.rec+R+tail+12), W=(hc+Lb)*k+2*pad, H=Hc*k+2*pad+34;
+  const X=x=>pad+x*k, Y=y=>pad+y*k;
+  let s=svgOpen(W,H,"Gancho en el nudo exterior");
+  s+=`<rect x="${X(0)}" y="${Y(0)}" width="${hc*k}" height="${Hc*k}" fill="${DC.c}" stroke="${DC.e}"/>`;
+  s+=`<rect x="${X(hc)}" y="${Y(top)}" width="${Lb*k}" height="${V.h*k}" fill="${DC.c}" stroke="${DC.e}"/>`;
+  // varillas longitudinales de la columna (referencia del núcleo)
+  const xcf=C.rec+C.fiEst/10+C.fiEsq/20, xcn=hc-xcf;
+  s+=`<line x1="${X(xcf)}" x2="${X(xcf)}" y1="${Y(0)}" y2="${Y(Hc)}" stroke="${DC.d}" stroke-width="${C.fiEsq/10*k}" opacity=".35"/>`;
+  s+=`<line x1="${X(xcn)}" x2="${X(xcn)}" y1="${Y(0)}" y2="${Y(Hc)}" stroke="${DC.d}" stroke-width="${C.fiEsq/10*k}" opacity=".35"/>`;
+  const xo=hc-an.disp, xc=xo+db/2, yt=top+V.rec+V.fiEst/10+db/2;
+  const bar=(d,col,w)=>`<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="butt" stroke-linejoin="round"/>`;
+  s+=bar(`M${X(hc+Lb)} ${Y(yt)} L${X(xc+R)} ${Y(yt)} A${R*k} ${R*k} 0 0 0 ${X(xc)} ${Y(yt+R)} L${X(xc)} ${Y(yt+R+tail)}`,DC.r,db*k);
+  const ybi=top+V.h-(V.rec+V.fiEst/10+dbi/2), xci=xc+db/2+dbi/2+1.5, Ri=(V.fiInf<=25?6:8)*dbi/2+dbi/2, taili=12*dbi;
+  const tailDisp=ybi-Ri-(yt+db/2+1), tI=mn(taili,tailDisp);
+  s+=bar(`M${X(hc+Lb)} ${Y(ybi)} L${X(xci+Ri)} ${Y(ybi)} A${Ri*k} ${Ri*k} 0 0 1 ${X(xci)} ${Y(ybi-Ri)} L${X(xci)} ${Y(ybi-Ri-tI)}`,DC.r,dbi*k);
+  s+=`<circle cx="${X(xc+R)}" cy="${Y(yt+R)}" r="${(Dint/2)*k}" fill="none" stroke="${DC.d}" stroke-dasharray="3 3"/>`;
+  // cotas: provisto (hasta el núcleo opuesto) y mínimo l_dh
+  s+=dimH(X(xo),X(hc),Y(top)-26,`provisto ${fmt(an.disp,1)}`);
+  s+=`<line x1="${X(hc-an.ldh)}" x2="${X(hc-an.ldh)}" y1="${Y(top)-14}" y2="${Y(top+V.h)}" stroke="${DC.d}" stroke-dasharray="4 3"/>`;
+  s+=dimH(X(hc-an.ldh),X(hc),Y(top)-8,`l_dh mín ${fmt(an.ldh,1)}`);
+  s+=dimV(X(xo)-8,Y(yt+R),Y(yt+R+tail),`12db ${fmt(tail,1)}`);
+  s+=tx(X(hc+Lb/2),Y(top)-4,"viga",{fs:10});
+  s+=dimH(X(0),X(hc),Y(Hc)+12,`columna ${hc}`,false);
+  s+=tx(pad,H-20,`Doblez Ø int. ${V.fiSup<=25?6:8}db = ${fmt(Dint,1)} cm, luego 12db = ${fmt(tail,1)} cm rectos`,{a:"start",fs:11});
+  s+=tx(pad,H-5,an.okLdh?`Cabe: provisto ${fmt(an.disp,1)} ≥ l_dh ${fmt(an.ldh,1)} cm${tI<taili-0.05?" · revise la cola inferior":""}`:`No cabe: provisto ${fmt(an.disp,1)} < l_dh ${fmt(an.ldh,1)} cm`,{a:"start",fs:11,c:an.okLdh&&tI>=taili-0.05?"var(--ok)":"var(--no)"});
+  return s+`</svg>`;
+}
+function dwgTraslape(R){
+  // Elevación de un vano: traslape de varillas superiores (tercio central) e inferiores (fuera de 2h, cerca del apoyo).
+  // ACI 18.6.3.3: no se traslapa dentro del nudo, ni a menos de 2h de la cara, ni donde se espera fluencia; estribos @ ≤ mín(d/4, 10) en el traslape.
+  const an=R.an, v=R.vg, V=P.viga, C=P.col, Ln=mx((v.Lv-C.a/100)*100,50), h=V.h, z=2*h, cs=30;
+  const W=860, pad=34, kx=(W-2*pad)/(Ln+2*cs), kv=2.6, top=64, H=top+h*kv+112;
+  const X=x=>pad+(x+cs)*kx, Y=y=>top+y*kv;
+  const re=V.rec+V.fiEst/10, ys=re+V.fiSup/20, yi=h-re-V.fiInf/20, gS=mx(V.fiSup/10*1.6,2.2), gI=mx(V.fiInf/10*1.6,2.2);
+  let s=svgOpen(W,H,"Traslape de varillas en la viga");
+  // columnas y viga
+  s+=`<rect x="${X(-cs)}" y="${Y(-12)}" width="${cs*kx}" height="${(h+24)*kv}" fill="${DC.c}" stroke="${DC.e}"/><rect x="${X(Ln)}" y="${Y(-12)}" width="${cs*kx}" height="${(h+24)*kv}" fill="${DC.c}" stroke="${DC.e}"/>`;
+  s+=`<rect x="${X(0)}" y="${Y(0)}" width="${Ln*kx}" height="${h*kv}" fill="${DC.c}" stroke="${DC.e}"/>`;
+  // zonas donde no se traslapa (2h desde cada cara)
+  s+=`<rect x="${X(0)}" y="${Y(0)}" width="${z*kx}" height="${h*kv}" fill="var(--no)" opacity=".12"/><rect x="${X(Ln-z)}" y="${Y(0)}" width="${z*kx}" height="${h*kv}" fill="var(--no)" opacity=".12"/>`;
+  s+=tx(X(z/2),Y(h/2)+4,"no traslapar",{fs:10,c:"var(--no)"})+tx(X(Ln-z/2),Y(h/2)+4,"no traslapar",{fs:10,c:"var(--no)"});
+  // ubicación de los traslapes
+  const Ls=an.trSup, Li=an.trInf;
+  const s0=Ln/2-Ls/2, s1=Ln/2+Ls/2, okS=s0>=z-1e-6;
+  const i0=z+5, i1=i0+Li, okI=i1<=Ln-z+1e-6;
+  // estribos: 2h @ sP, traslapes @ sTr, resto @ sMaxC
+  const enTr=x=>(x>=s0&&x<=s1)||(x>=i0&&x<=i1);
+  const st=x=>`<line x1="${X(x).toFixed(1)}" x2="${X(x).toFixed(1)}" y1="${Y(re-V.fiEst/10)}" y2="${Y(h-re+V.fiEst/10)}" stroke="${DC.s}" stroke-width="${enTr(x)?1.3:.8}"/>`;
+  let x=5; while(x<=Ln-5){s+=st(x); x+= (x<z||x>Ln-z)?v.sP:(enTr(x)||enTr(x+an.sTr)?an.sTr:v.sMaxC)}
+  // varillas superiores: A llega desde la izquierda, B sigue a la derecha; se dibujan una junto a la otra
+  const bar=(x0,x1,y,c,w)=>`<line x1="${X(x0)}" x2="${X(x1)}" y1="${Y(y)}" y2="${Y(y)}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
+  const wS=mx(V.fiSup/10*kv*0.9,2.4), wI=mx(V.fiInf/10*kv*0.9,2.4);
+  s+=bar(-cs+4,s1,ys,DC.r,wS)+bar(s0,Ln+cs-4,ys+gS,"var(--adic)",wS);
+  s+=bar(-cs+4,i1,yi,DC.r,wI)+bar(i0,Ln+cs-4,yi-gI,"var(--adic)",wI);
+  // cotas
+  s+=dimH(X(s0),X(s1),Y(0)-10,`traslape sup. ${fmt(Ls,1)} cm`);
+  s+=dimH(X(i0),X(i1),Y(h)+14,`traslape inf. ${fmt(Li,1)} cm`,false);
+  s+=dimH(X(0),X(z),Y(0)-34,`2h = ${fmt(z,0)}`)+dimH(X(Ln-z),X(Ln),Y(0)-34,`2h = ${fmt(z,0)}`);
+  s+=dimH(X(0),X(Ln),Y(h)+44,`Ln = ${fmt(Ln,0)} cm`,false);
+  s+=tx(X(s0+Ls/2),Y(h/2)+4,`estribos @${an.sTr}`,{fs:10,c:DC.s});
+  if(i1-i0>40)s+=tx(X((i0+i1)/2),Y(h/2)+18,`@${an.sTr}`,{fs:10,c:DC.s});
+  const y1=H-30, y2=H-12;
+  s+=tx(pad,y1,`Superior ø${V.fiSup}: en el tercio central, donde el momento negativo es mínimo · clase ${an.claseA?"A = 1.0":"B = 1.3"} l_d`,{a:"start",fs:11,c:okS?DC.d:"var(--no)"});
+  s+=tx(pad,y2,`Inferior ø${V.fiInf}: fuera de 2h, cerca del apoyo, donde el momento positivo es menor${okI?"":" · NO CABE entre las zonas 2h"}`,{a:"start",fs:11,c:okI?DC.d:"var(--no)"});
+  if(!okS)s+=tx(X(Ln/2),Y(0)-48,"el traslape superior invade 2h: use varilla más corta o menor diámetro",{fs:11,c:"var(--no)"});
+  return s+`</svg>`;
+}
+function viewAnclaje(R){
+  const an=R.an, V=P.viga, A=P.anc, met=A.metodo==="general"?"general":"simplificado";
+  const r=(x)=>`${fmt(x,1)} cm`;
+  return `<div class="res-grid">
+  <div class="card"><h2>Datos de anclaje</h2><div class="fields">
+    ${fld("anc.metodo","Método de l_d","",{options:[["simpl","Simplificado (ACI 25.4.2.3)"],["general","General (ACI 25.4.2.4)"]],wide:true})}
+    ${fld("anc.epox","Barras con epóxico","",{options:[["no","No"],["si","Sí"]]})}
+    ${fld("anc.nudo","Nudo exterior","",{options:[["gancho90","Gancho a 90°"],["recta","Barra recta"]]})}
+    ${fld("anc.asRatio","As colocado / As requerido","",{step:0.1})}
+  </div><p class="note">Viga ${V.b}×${V.h}, ø${V.fiSup} sup. y ø${V.fiInf} inf., estribo ø${V.fiEst}. Columna ${P.col.a}×${P.col.p}. f'c ${P.mat.fc}, fy ${P.mat.fy} kg/cm². √f'c se limita a 26.5.</p></div>
+  <div class="card"><h2>Factores</h2>${T([
+    row("ψt (barra superior, h > 30 cm)",fmt(an.sup.psiT,2),""),row("ψe (epóxico)",fmt(an.sup.psiE,2),"","",false,"ψt·ψe ≤ 1.7"),
+    row("ψs (tamaño)",`${fmt(an.sup.psiS,2)} / ${fmt(an.inf.psiS,2)}`,"","",false,"0.8 para ø ≤ 18; 1.0 para ø ≥ 20"),row("ψg (grado)",fmt(an.sup.psiG,2),"","",false,"1.0 fy 4200; 1.15 fy 5600"),
+    row("Espaciamiento y recubrimiento",an.sup.buen?"Buenos":"Reducidos","",an.sup.buen?pill(true,"C = 6.7 / 5.4"):`<span class="pill warn">C = 4.5 / 3.5</span>`),
+    row("(cb + Ktr)/db, método general",`${fmt(an.sup.ratio,2)} / ${fmt(an.inf.ratio,2)}`,"","",false,`cb ${fmt(an.sup.cb,2)} cm, Ktr ${fmt(an.sup.Ktr,2)} cm, s ${an.sup.s} cm; ≤ 2.5`)])}</div>
+  <div class="card"><h2>Longitud de desarrollo l_d (${met})</h2>${T([
+    row(`Superior ø${V.fiSup}`,r(an.sup.ld),"","",true,A.metodo==="general"?`simplificado ${r(an.sup.lS)}`:`general ${r(an.sup.lG)}`),
+    row(`Inferior ø${V.fiInf}`,r(an.inf.ld),"","",true,A.metodo==="general"?`simplificado ${r(an.inf.lS)}`:`general ${r(an.inf.lG)}`)])}
+    <p class="note">Simplificado: l_d = fy·ψt·ψe·ψg / (C·λ·√f'c) · db ≥ 30 cm. General: l_d = fy/(3.5·λ·√f'c) · ψt·ψe·ψs·ψg / ((cb + Ktr)/db) · db.</p></div>
+  <div class="card" style="grid-column:1/-1"><h2>Anclaje en el nudo</h2>${T([
+    row("Gancho 90° en nudo exterior l_dh",r(an.ldh),"",pill(an.okLdh,an.okLdh?"Cabe":"No cabe"),true,`máx(fy·db/(17.2√f'c), 8db, 15); disponible ${fmt(an.disp,1)} cm`),
+    row("Extensión recta después del doblez",r(an.cola),"","",false,`12 db, medida desde el final del doblez; diámetro interior del doblez ${fmt(an.doblez,1)} cm (6db para ø10–25, 8db para ø28–32)`),
+    row("Barra recta superior / inferior",`${r(an.rectaSup)} / ${r(an.rectaInf)}`,"","",false,"3.25 l_dh / 2.5 l_dh"),
+    row("Nudo interior: hcol ≥ 20 db",`${P.col.p} ≥ ${fmt(an.adh,0)}`,"cm",pill(an.okAdh),false,"barras continuas a través del nudo"),
+    row("Gancho fuera del nudo",r(an.ldhFuera),"","",false,"ACI 25.4.3.1: fy ψr ψo ψc/(23√f'c) · db^1.5 (MPa, mm), ψr = 1.6, ψo = 1.25; ≥ 8db, 15")])}
+    </div>
+  <div class="card"><h2>Gancho en el nudo exterior</h2><div style="max-width:560px">${dwgGancho(an)}</div></div>
+  <div class="card" style="grid-column:1/-1"><h2>Traslapes</h2><div class="dwg-wide">${dwgTraslape(R)}</div>
+    <p class="note">Rojo: varilla que llega; morado: varilla que continúa. Se dibujan separadas para leerlas; en obra van en contacto o a no más de 1/5 del traslape ni 15 cm (ACI 25.5.1.3). No traslape más de la mitad de las varillas en la misma sección: alterne los traslapes.</p>${T([
+    row(`Clase ${an.claseA?"A":"B"} superior`,r(an.trSup),"","",true,an.claseA?"1.0 l_d (As col/As req ≥ 2 y ≤ 50 % traslapado)":"1.3 l_d"),
+    row(`Clase ${an.claseA?"A":"B"} inferior`,r(an.trInf),"","",true),
+    row("Traslape superior con el otro método",A.metodo==="general"?r(an.trSupS):r(an.trSupG),"","",false,A.metodo==="general"?"simplificado":"general"),
+    row("Traslape en compresión (columnas)",r(an.trComp),"","",false,"0.007·fy·db ≥ 30"),
+    row("Ubicación en vigas",`fuera del nudo y de 2h = ${an.zonaLibre} cm`,""),
+    row("Estribos en el traslape",`ø${Math.max(10,V.fiEst)} @ ${an.sTr}`,"cm","",false,"≤ mín(d/4, 10)"),
+    row("Columnas","mitad central, fuera de Lo",""),row("Máximo traslapado","50 %, alternos a > 30 db","")])}</div>
+  <div class="card" style="grid-column:1/-1"><h2>Corte de bastones y compresión</h2>${T([
+    row("Punto teórico de corte",`${fmt(an.xTeo,0)} cm`,"","",false,`donde M = φMn de las corridas (${fmt(an.phiMnC)} t·m)`),
+    row("Extensión más allá del punto",`${fmt(an.ext,0)} cm`,"","",false,"máx(d, 12db)"),
+    row("Bastón desde la cara",`${an.Lbaston} cm`,"","",true,"≥ l_d y ≥ punto teórico + extensión; en planos se dibuja el mayor con Ln/3"),
+    row("Extensión de las corridas l2",r(an.l2),"","",false,"máx(d, 12db, ln/16)"),
+    row(`l_dc columna ø${P.col.fiEsq} / ø${P.col.fiLong}`,`${r(an.ldcEsq)} / ${r(an.ldcLong)}`,"","",false,`máx(fy·ψr/(13.3√f'c)·db, 0.0042·fy·ψr·db, 20); ψr ${an.psiR}`)])}</div>
+  </div>`;
+}
+/* ---------- Chequeos sismorresistentes del edificio (datos de ETABS) ---------- */
+function calcEdificio(p,R){
+  const S=p.sis, lim=+S.derivaLim||0.02, s=R.sm, out=[];
+  const it=(g,t,val,limite,ok,dato=true)=>out.push({g,t,val,limite,ok:dato?ok:null});
+  it("Edificio","Deriva inelástica X",fmt(s.dix,4),`≤ ${lim}`,s.dix<=lim,S.dx>0);
+  it("Edificio","Deriva inelástica Y",fmt(s.diy,4),`≤ ${lim}`,s.diy<=lim,S.dy>0);
+  it("Edificio","Masa modal acumulada X / Y",`${fmt(S.masaX,1)} / ${fmt(S.masaY,1)} %`,"≥ 90 %",S.masaX>=90&&S.masaY>=90,S.masaX>0);
+  it("Edificio","Torsión en modos 1 y 2",`${fmt(S.tor1,1)} / ${fmt(S.tor2,1)} %`,`≤ ${S.rTor>1.2?10:15} %`,mx(S.tor1,S.tor2)<=(S.rTor>1.2?10:15),S.tor1>0||S.tor2>0);
+  it("Edificio","Irregularidad torsional δmáx/δprom",fmt(S.rTor,2),"≤ 1.2",S.rTor<=1.2,S.rTor>0);
+  const Q=S.qV>0&&S.qH>0?S.qP*S.qD/100/(S.qV*S.qH):0;
+  it("Edificio","Índice de estabilidad Q = PΔ/(Vh)",Q?fmt(Q,3)+(Q>=0.1&&Q<=0.3?` · amplificar × ${fmt(1/(1-Q),3)}`:""):"—","< 0.10 (0.30 máx.)",Q<=0.3&&Q<0.1?true:(Q<=0.3?"warn":false),Q>0);
+  {const dv=+S.deflDiv||360; it("Edificio","Deflexión de vigas",S.defl>0?`${fmt(S.defl,2)} cm`:"—",`≤ L/${dv} = ${fmt(S.deflL*100/dv,2)} cm`,S.defl<=S.deflL*100/dv,S.defl>0);}
+  it("Edificio","Cortante dinámico ≥ % del estático",S.Vdin>0?`${fmt(S.Vdin,0)} t`:"—",`≥ ${S.pDin} % × ${fmt(s.V,0)} = ${fmt(S.pDin/100*s.V,0)} t`,S.Vdin>=S.pDin/100*s.V,S.Vdin>0);
+  it("Edificio","Asentamientos y alabeo","revisión manual","",S.asent==="ok"?true:(S.asent==="no"?false:null),S.asent!=="pend");
+  return out;
+}
+function edificioHTML(R){
+  const S=P.sis, E=R.ed;
+  return `<div class="res-grid" style="margin-top:14px"><div class="card" style="grid-column:1/-1"><h2>Chequeos sismorresistentes del edificio</h2>
+  <p class="note">Escriba los resultados de ETABS. Una casilla en 0 se muestra como "sin dato".</p>
+  <div class="fields">
+    ${fld("sis.derivaLim","Deriva límite","",{options:[["0.02","2 % (hormigón armado)"],["0.015","1.5 %"]]})}
+    ${fld("sis.pDin","Cortante dinámico mínimo","% del estático",{options:[["80","80 % (regular)"],["85","85 % (irregular)"],["100","100 %"]]})}
+    ${fld("sis.tor1","Torsión modo 1","%")}${fld("sis.tor2","Torsión modo 2","%")}
+    ${fld("sis.rTor","δmáx / δprom","")}
+    ${fld("sis.qP","P sobre el piso crítico","t")}${fld("sis.qD","Δ del piso (deriva elástica)","cm")}
+    ${fld("sis.qV","V del piso","t")}${fld("sis.qH","h del piso","m")}
+    ${fld("sis.defl","Deflexión máxima de viga","cm")}${fld("sis.deflDiv","Límite de deflexión","",{options:[["360","L/360 (carga viva inmediata)"],["480","L/480 (soporta mampostería)"]]})}${fld("sis.deflL","Luz de esa viga","m")}
+    ${fld("sis.asent","Asentamientos y alabeo","",{options:[["pend","Sin revisar"],["ok","Revisado, cumple"],["no","No cumple"]]})}
+  </div>
+  ${checkTable(E)}</div></div>`;
+}
+const okIcon=(o)=>o===true?`<span class="ck ok">✓</span>`:(o===false?`<span class="ck no">✗</span>`:(o==="warn"?`<span class="ck warn">!</span>`:`<span class="ck nd">–</span>`));
+function checkTable(items){
+  return `<div class="tbl"><table class="checks"><tbody>${items.map(i=>`<tr><td>${okIcon(i.ok)}</td><td>${i.t}</td><td class="v">${i.ok===null&&i.val==="—"?"sin dato":i.val}</td><td class="muted">${i.limite}</td></tr>`).join("")}</tbody></table></div>`;
+}
+/* ---------- Checklist sismorresistente completo ---------- */
+function checklist(R){
+  const v=R.vg, V=P.viga, c=R.cl, C=P.col, n=R.nd, an=R.an, out=[];
+  const it=(g,t,val,limite,ok)=>out.push({g,t,val,limite,ok});
+  it("Viga","Ancho b",`${V.b} cm`,"≥ 25 cm",V.b>=25);
+  it("Viga","Relación b/h",fmt(V.b/V.h,2),"≥ 0.3",V.b/V.h>=0.3);
+  it("Viga","Luz libre / d",fmt((v.Lv-C.a/100)*100/v.d,1),"≥ 4",(v.Lv-C.a/100)*100/v.d>=4);
+  it("Viga","h ≥ h sugerida",`${V.h} cm`,`≥ ${fmt(v.hsug,1)} cm`,v.okH);
+  it("Viga","Cuantía ρ = As/(b·d)",fmt(v.cuantNeg,4),`≤ ${fmt(v.pmax,4)} y ≤ 0.025`,v.cuantNeg<=v.pmax&&v.cuantNeg<=0.025);
+  it("Viga","As corrido arriba y As(+) ≥ As mín",`${fmt(v.nCorr*A1(V.fiSup))} / ${fmt(v.AsPos)} cm²`,`≥ ${fmt(v.Asmin)} cm² (máx(0.8√f'c, 14)·b·d/fy)`,v.okCorrMin&&v.okPosMin);
+  it("Viga","Corrido y As(+) ≥ ¼ del As máx en la cara",`${fmt(v.nCorr*A1(V.fiSup))} / ${fmt(v.AsPos)} cm²`,`≥ ${fmt(v.AsNeg/4)} cm²`,v.okCuarto);
+  it("Viga","Al menos 2 varillas corridas arriba y abajo",`${v.nCorr} / ${v.nPos}`,"≥ 2",v.nCorr>=2&&v.nPos>=2);
+  it("Viga","As(+) ≥ 50 % As(−) en la cara",`${fmt(100*v.relPos,0)} %`,"≥ 50 %",v.okPos);
+  it("Viga","Separación libre de varillas",`${fmt(mn(v.sep,v.sepInf),2)} cm`,`≥ ${fmt(v.sepMin,2)} cm`,v.okSep&&v.okSepInf);
+  it("Viga","Estribos en 2h",`@${v.sP} cm`,`≤ mín(d/4, 6db, 10) = ${v.sMaxP}`,v.sP<=v.sMaxP);
+  it("Viga","Primer estribo desde la cara","5 cm","≤ 5 cm",true);
+  it("Viga","Estribos fuera de 2h",`@${v.sMaxC} cm`,"≤ mín(d/2, 8db, 15)",true);
+  it("Viga","Vs ≤ 2.1√f'c·b·d",`${fmt(v.Vs)} t`,`≤ ${fmt(v.VsMax)} t`,v.okVs);
+  it("Viga","Ganchos de estribo","135°","135°",true);
+  it("Columna","Lado mínimo",`${Math.min(C.a,C.p)} cm`,"≥ 30 cm",Math.min(C.a,C.p)>=30);
+  it("Columna","Relación lado menor / mayor",fmt(Math.min(C.a,C.p)/Math.max(C.a,C.p),2),"≥ 0.4",Math.min(C.a,C.p)/Math.max(C.a,C.p)>=0.4);
+  it("Columna","Cuantía",`${fmt(100*c.cuant,2)} %`,"1 % a 3 %",c.okCuant);
+  it("Columna","φPn ≥ Pu",`${fmt(0.65*c.Pmax,0)} t`,`≥ ${fmt(R.PuSel,0)} t`,0.65*c.Pmax>=R.PuSel);
+  it("Columna","Separación libre entre varillas",`${fmt(mn(c.sepA,c.sepP),1)} a ${fmt(mx(c.sepA,c.sepP),1)} cm`,`≥ ${fmt(c.sepLibMin,1)} y < 15 cm`,c.okSepA&&c.okSepP&&c.okSepMin);
+  it("Columna","hx entre varillas apoyadas",`${fmt(c.hx,1)} cm`,`≤ ${c.hxLim} cm`,c.okHx);
+  it("Columna","Todas las varillas con vincha o esquina (Pu > 0.3 Ag f'c)",`${c.nl} de ${c.N}`,c.ash3Aplica?"todas":"no exigido",c.okApoyo);
+  it("Columna","Estribos en Lo",`@${C.s} cm`,`≤ mín(b/4, 6db, 10) = ${c.sMaxC}`,c.okS);
+  it("Columna","Ash colocado (ambas direcciones)",`${fmt(c.AshReal,2)} cm²`,`≥ ${fmt(c.Ash,2)} cm²${c.ash3Rige?" (rige Ash₃)":""}`,c.okAsh);
+  it("Columna","Longitud Lo",`${fmt(c.Lo,0)} cm`,P.crit.lo==="nec"?"máx(lado, Ln/6, 45)":"máx(lado, He/8, 45)",true);
+  it("Nudo","Columna fuerte – viga débil",fmt(n.rel,2),"≥ 1.2",n.okFuerte);
+  it("Nudo","Cortante en el nudo Vj",`${fmt(n.Vj,0)} t`,`≤ φVn = ${fmt(n.Vn,0)} t`,n.okVj);
+  it("Nudo","hcol ≥ 20 db de la viga",`${C.p} cm`,`≥ ${fmt(n.adh,0)} cm`,n.okAdh);
+  it("Nudo","Viga ≥ 0.75 bcol (confina)",`${V.b} cm`,`≥ ${fmt(0.75*C.a,1)} cm`,n.confina?true:"warn");
+  it("Anclaje","Gancho en nudo exterior cabe",`l_dh ${fmt(an.ldh,1)} cm`,`≤ ${fmt(an.disp,1)} cm`,an.okLdh);
+  it("Anclaje","Traslapes fuera del nudo y de 2h",`${fmt(an.trSup,1)} cm`,`fuera de ${an.zonaLibre} cm de cada cara`,true);
+  R.ed.forEach(e=>out.push(e));
+  return out;
+}
+function checklistHTML(R){
+  const L=checklist(R), groups=["Viga","Columna","Nudo","Anclaje","Edificio"];
+  const nNo=L.filter(i=>i.ok===false).length, nNd=L.filter(i=>i.ok===null).length;
+  return `<div class="card" style="grid-column:1/-1"><h2>Checklist sismorresistente</h2>
+  <p class="note">${nNo?`<span class="pill no">${nNo} no cumplen</span>`:`<span class="pill ok">Todo lo revisado cumple</span>`}${nNd?` <span class="pill warn">${nNd} sin dato</span>`:""} Viga y columna tipo, nudo seleccionado (${R.q.n.id}) y edificio con los datos de ETABS.</p>
+  <div class="cl-grid">${groups.map(g=>{const it=L.filter(i=>i.g===g);return `<div><h3>${g}</h3>${checkTable(it)}</div>`}).join("")}</div></div>`;
+}
+
+let LSC=null;
+function sdsOf(p){const S=p.sis, zi=ZIDX[S.zona];return ETA[S.region]*ZONAS[S.zona]*FA[S.suelo][zi]}
+function calcTodo(p){
+  const m=malla(p), ls=calcLosa(p,m), q=quadsOf(p,m);
+  const bcol=p.col.a/100;
+  LSC=ls;
+  const vg=calcViga(p,q,ls.Cu,bcol), cl=calcColumna(p,ls.Cu,q.At*ls.Cu*p.geo.pisos*p.col.Fm), pz=calcPisos(p,m,ls.Cu), nd=calcNudo(p,q,vg,cl);
+  const mu=calcMuro(p), tr=calcTorsion(p), sm=calcSismo(p,m,ls,pz);
+  // Pu del nudo seleccionado
+  const PuSel=q.At*ls.Cu*p.geo.pisos*p.col.Fm;
+  const AgSel=p.col.k*PuSel*1000/(0.85*p.mat.fc+0.012*p.mat.fy);
+  // todas las vigas y nudos para la tabla general
+  const vigas=[];
+  m.nodos.forEach(n=>{
+    if(n.i<m.lx.length){const L=m.lx[n.i],Lt=(n.L3+n.L4)/2,Me=ls.Cu*Lt*(L-bcol)**2/8,Md=Me*0.65*0.85*p.viga.Fm;vigas.push({id:`V-${n.id}-${LET[n.j]}${n.i+2}`,dir:"X",eje:LET[n.j],ni:n.id,nj:LET[n.j]+(n.i+2),L,Lt,Me,hsug:sq(Md*1e5/0.145/p.mat.fc/p.viga.b)+p.viga.rec})}
+    if(n.j<m.ly.length){const L=m.ly[n.j],Lt=(n.L1+n.L2)/2,Me=ls.Cu*Lt*(L-bcol)**2/8,Md=Me*0.65*0.85*p.viga.Fm;vigas.push({id:`V-${n.id}-${LET[n.j+1]}${n.i+1}`,dir:"Y",eje:String(n.i+1),ni:n.id,nj:LET[n.j+1]+(n.i+1),L,Lt,Me,hsug:sq(Md*1e5/0.145/p.mat.fc/p.viga.b)+p.viga.rec})}
+  });
+  const todos=calcTodos(p,m,ls,cl);
+  const an=calcAnclaje(p,vg,cl);
+  const R0={m,ls,q,vg,cl,pz,nd,mu,tr,sm,PuSel,AgSel,vigas,todos,an};
+  R0.ed=calcEdificio(p,R0);
+  return R0;
+}
+
+/* ============================================================
+   DIBUJOS (SVG a escala, unidades del dibujo en cm)
+   ============================================================ */
+const DC={c:"var(--soft)",e:"var(--ink)",r:"var(--rebar)",s:"var(--accent)",d:"var(--muted)",q:"var(--quad)"};
+function svgOpen(w,h,lbl){return `<svg viewBox="0 0 ${w.toFixed(1)} ${h.toFixed(1)}" role="img" aria-label="${lbl}" class="dwg">`}
+function tx(x,y,t,o={}){return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${o.fs||11}" fill="${o.c||DC.d}" text-anchor="${o.a||"middle"}" font-family="var(--f-mono)" paint-order="stroke" stroke="var(--panel)" stroke-width="3" stroke-linejoin="round"${o.rot?` transform="rotate(${o.rot} ${x.toFixed(1)} ${y.toFixed(1)})"`:""}>${t}</text>`}
+function dimH(x0,x1,y,t,above=true){const ty=above?y-5:y+13;return `<line x1="${x0}" x2="${x1}" y1="${y}" y2="${y}" stroke="${DC.d}" stroke-width=".8"/><line x1="${x0}" x2="${x0}" y1="${y-4}" y2="${y+4}" stroke="${DC.d}"/><line x1="${x1}" x2="${x1}" y1="${y-4}" y2="${y+4}" stroke="${DC.d}"/>`+tx((x0+x1)/2,ty,t,{fs:10})}
+function dimV(x,y0,y1,t,left=true){const tx_=left?x-6:x+6;return `<line x1="${x}" x2="${x}" y1="${y0}" y2="${y1}" stroke="${DC.d}" stroke-width=".8"/><line x1="${x-4}" x2="${x+4}" y1="${y0}" y2="${y0}" stroke="${DC.d}"/><line x1="${x-4}" x2="${x+4}" y1="${y1}" y2="${y1}" stroke="${DC.d}"/>`+tx(tx_,(y0+y1)/2,t,{fs:10,rot:-90,a:"middle"})}
+const hookLine=(x1,y1,x2,y2)=>`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${DC.s}" stroke-width="1.6" stroke-linecap="round"/>`;
+// gancho de 135° del estribo en la esquina superior izquierda (dos colas hacia el núcleo)
+function hook135(X,Y,re,fe,fiE){const L=mx(6*fiE/10,7.5)/Math.SQRT2, c=re+fe+0.6;
+  return hookLine(X(c+0.8),Y(re),X(c+0.8+L),Y(re+L))+hookLine(X(re),Y(c+0.8),X(re+L),Y(c+0.8+L))}
+const bar=(x,y,r,col)=>`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${mx(r,2.2).toFixed(1)}" fill="${col||DC.r}"/>`;
+const DC_ADIC="var(--adic)";
+function corrIdx(n,m){const out=new Set([0,n-1]);for(let i=1;i<m-1;i++)out.add(Math.round(i*(n-1)/(m-1)));return out}
+
+// Detalle del cambio de sección de columna: varillas dobladas con pendiente 1:6 dentro del peralte de la viga
+function dwgCambioSec(a1,a2,hv,piso){
+  const e=(a1-a2)/2, rec=4, hc=90, k=mn(300/a1,3.2), pad=70, W=a1*k+2*pad+150, H=(2*hc+hv)*k*0.62+2*pad;
+  const kv=k*0.62, X=x=>pad+60+x*k, Y=y=>pad+y*kv;
+  let s=svgOpen(W,H,"Cambio de sección de columna");
+  // columna superior, viga, columna inferior
+  s+=`<rect x="${X(e)}" y="${Y(0)}" width="${a2*k}" height="${hc*kv}" fill="${DC.c}" stroke="${DC.e}"/>`;
+  s+=`<rect x="${X(-30)}" y="${Y(hc)}" width="${(a1+60)*k}" height="${hv*kv}" fill="${DC.c}" stroke="${DC.e}"/>`;
+  s+=`<rect x="${X(0)}" y="${Y(hc+hv)}" width="${a1*k}" height="${hc*kv}" fill="${DC.c}" stroke="${DC.e}"/>`;
+  s+=tx(X(-30)+4,Y(hc+hv/2)+4,"viga",{a:"start",fs:10});
+  // varillas: abajo en a1-rec, suben, se doblan en el peralte de la viga, siguen en a2-rec
+  const dob=e*6, y0=hc+hv-6, y1=y0-dob; // tramo inclinado dentro de la viga
+  [[rec,e+rec],[a1-rec,a1-e-rec]].forEach(([xb,xt])=>{
+    s+=`<polyline points="${X(xb)},${Y(2*hc+hv)} ${X(xb)},${Y(y0)} ${X(xt)},${Y(y1)} ${X(xt)},${Y(0)}" fill="none" stroke="${DC.r}" stroke-width="2.2" stroke-linejoin="round"/>`});
+  s+=tx(X(a1/2),Y((y0+y1)/2)+4,`pendiente 1:6`,{c:DC.r,fs:11});
+  s+=dimV(X(a1)+70,Y(y1),Y(y0),`6e = ${fmt(dob,0)}`,false);
+  s+=dimH(X(a1-e),X(a1),Y(hc)-10,`e = ${fmt(e,1)}`);
+  s+=dimH(X(e),X(a1-e),Y(0)-12,`${a2} (piso ${piso})`)+dimH(X(0),X(a1),Y(2*hc+hv)+16,`${a1} (piso ${piso-1})`,false);
+  s+=dimV(X(-30)-12,Y(hc),Y(hc+hv),`hv ${hv}`);
+  const ok=e<=hv/6&&e<7.5;
+  s+=tx(pad,H-8,ok?`e = ${fmt(e,1)} cm ≤ hv/6 = ${fmt(hv/6,1)} y < 7.5 cm: cumple`:`e = ${fmt(e,1)} cm: con e ≥ 7.5 cm o > hv/6 no se doblan, use dowels traslapados`,{a:"start",fs:11,c:ok?"var(--ok)":"var(--no)"});
+  return s+`</svg>`;
+}
+function dwgLosa(){
+  const L=P.losa, n=3, W=n*L.bn+(n-1)*L.bb, H=L.tc+L.hb;
+  const k=mn(560/W,8), pad=40, w=W*k+2*pad, h=H*k+2*pad+20;
+  const X=(x)=>pad+x*k, Y=(y)=>pad+y*k;
+  let s=svgOpen(w,h,"Corte de losa nervada");
+  s+=`<rect x="${X(0)}" y="${Y(0)}" width="${W*k}" height="${L.tc*k}" fill="${DC.c}" stroke="${DC.e}"/>`;
+  let x=0;
+  for(let i=0;i<n;i++){
+    s+=`<rect x="${X(x)}" y="${Y(L.tc)}" width="${L.bn*k}" height="${L.hb*k}" fill="${DC.c}" stroke="${DC.e}"/>`;
+    s+=bar(X(x+L.bn/2),Y(H-2.5),0.6*k);
+    if(i<n-1){s+=`<rect x="${X(x+L.bn)}" y="${Y(L.tc)}" width="${L.bb*k}" height="${L.hb*k}" fill="none" stroke="${DC.d}" stroke-dasharray="4 3"/>`+tx(X(x+L.bn+L.bb/2),Y(L.tc+L.hb/2)+4,L.alivi==="flex"?"espumaflex":"bloque");}
+    x+=L.bn+L.bb;
+  }
+  s+=`<line x1="${X(1)}" x2="${X(W-1)}" y1="${Y(L.tc/2)}" y2="${Y(L.tc/2)}" stroke="${DC.s}" stroke-dasharray="6 3" stroke-width="1.2"/>`;
+  s+=dimV(X(0)-14,Y(0),Y(L.tc),`${L.tc}`)+dimV(X(0)-14,Y(L.tc),Y(H),`${L.hb}`)+dimV(X(W)+16,Y(0),Y(H),`H = ${H}`,false);
+  s+=dimH(X(0),X(L.bn),Y(H)+16,`${L.bn}`,false)+dimH(X(L.bn),X(L.bn+L.bb),Y(H)+16,`${L.bb}`,false);
+  s+=tx(X(W/2),Y(0)-10,"Loseta con malla electrosoldada",{c:DC.s,fs:10});
+  return s+`</svg>`;
+}
+
+function dwgVigaSec(v){
+  const V=P.viga, k=mn(220/V.b,260/V.h,6), pad=46, w=V.b*k+2*pad+70, h=V.h*k+2*pad;
+  const X=(x)=>pad+x*k, Y=(y)=>pad+y*k, re=V.rec, fe=V.fiEst/10;
+  let s=svgOpen(w,h,"Sección de viga");
+  s+=`<rect x="${X(0)}" y="${Y(0)}" width="${V.b*k}" height="${V.h*k}" fill="${DC.c}" stroke="${DC.e}" stroke-width="1.4"/>`;
+  s+=`<rect x="${X(re)}" y="${Y(re)}" width="${(V.b-2*re)*k}" height="${(V.h-2*re)*k}" rx="${2*k}" fill="none" stroke="${DC.s}" stroke-width="1.6"/>`;
+  const row=(n,fi,y,nc)=>{const r=fi/20, x0=re+fe+r, x1=V.b-re-fe-r, cs=corrIdx(n,nc==null?n:nc);let o="";for(let i=0;i<n;i++){const xx=n===1?V.b/2:x0+(x1-x0)*i/(n-1);o+=bar(X(xx),Y(y),r*k,cs.has(i)?DC.r:DC_ADIC)}return o};
+  const rs=V.fiSup/20, ri=V.fiInf/20;
+  s+=hook135(X,Y,re,fe,V.fiEst);
+  s+=row(v.nNeg,V.fiSup,re+fe+rs,v.nCorr)+row(v.nPos,V.fiInf,V.h-re-fe-ri);
+  s+=dimH(X(0),X(V.b),Y(V.h)+18,`b = ${V.b}`,false)+dimV(X(0)-16,Y(0),Y(V.h),`h = ${V.h}`);
+  s+=tx(X(V.b)+10,Y(re+3),`${v.nCorr} ø${V.fiSup} corridas`,{a:"start",c:DC.r})+(v.nAdic>0?tx(X(V.b)+10,Y(re+3)+14,`+ ${v.nAdic} ø${V.fiSup} refuerzo`,{a:"start",c:DC_ADIC}):"")+tx(X(V.b)+10,Y(V.h-re),`${v.nPos} ø${V.fiInf} corridas`,{a:"start",c:DC.r})+tx(X(V.b)+10,Y(V.h/2)+4,`E ø${V.fiEst}`,{a:"start",c:DC.s})+tx(X(V.b)+10,Y(V.h/2)+18,`gancho 135°`,{a:"start",c:DC.s,fs:10});
+  return s+`</svg>`;
+}
+
+function dwgVigaElev(v,R){
+  const V=P.viga, bc=P.col.a, m=R.m, n=R.q.n, dirX=V.dir==="X";
+  const Lall=(dirX?m.lx:m.ly).map(x=>x*100), NV=3, idx=dirX?n.i:n.j;
+  const i0=mx(0,mn(idx-1,Lall.length-NV)), cutL=i0>0, cutR=i0+NV<Lall.length;
+  const L=Lall.slice(i0,i0+NV), pos=[0]; L.forEach(l=>pos.push(pos.at(-1)+l));
+  const labs=pos.map((_,i)=>dirX?String(i0+i+1):LET[i0+i]);
+  const Ltot=pos.at(-1)+bc, k=mx(0.55,900/Ltot), kv=mx(k,110/V.h), pad=34, hv=V.h, hc=hv+70;
+  const w=Ltot*k+2*pad, h=(hv+50)*kv+176;
+  const X=(x)=>pad+(x+bc/2)*k, Y=(y)=>pad+44+25*kv+y*kv, re=V.rec;
+  let s=`<svg viewBox="0 0 ${w.toFixed(1)} ${h.toFixed(1)}" class="dwg" role="img" aria-label="Elevación de la viga">`;
+  pos.forEach((x,i)=>{s+=`<line x1="${X(x)}" x2="${X(x)}" y1="${pad-6}" y2="${Y(hv+25)+20}" stroke="${DC.d}" stroke-width=".6" stroke-dasharray="6 3 1 3"/><circle cx="${X(x)}" cy="${pad-16}" r="10" fill="var(--panel)" stroke="${DC.d}"/>`+tx(X(x),pad-12,labs[i],{c:"var(--ink)"})});
+  pos.forEach(x=>{s+=`<rect x="${X(x-bc/2)}" y="${Y(-25)}" width="${bc*k}" height="${(hv+50)*kv}" fill="${DC.c}" stroke="${DC.e}"/>`});
+  s+=`<rect x="${X(-bc/2)}" y="${Y(0)}" width="${(pos.at(-1)+bc)*k}" height="${hv*kv}" fill="${DC.c}" stroke="${DC.e}"/>`;
+  pos.forEach(x=>{s+=`<line x1="${X(x-bc/2)}" x2="${X(x-bc/2)}" y1="${Y(0)}" y2="${Y(hv)}" stroke="${DC.e}" stroke-width=".6"/><line x1="${X(x+bc/2)}" x2="${X(x+bc/2)}" y1="${Y(0)}" y2="${Y(hv)}" stroke="${DC.e}" stroke-width=".6"/>`});
+  const st=(x)=>`<line x1="${X(x).toFixed(1)}" x2="${X(x).toFixed(1)}" y1="${Y(re)}" y2="${Y(hv-re)}" stroke="${DC.s}" stroke-width="1"/>`;
+  const sP=mx(v.sP,1), sC=mx(v.sMaxC,1), zp=v.zProt;
+  L.forEach((l,i)=>{const a=pos[i]+bc/2, b=pos[i+1]-bc/2, Ln=b-a, z=mn(zp,Ln/2);
+    s+=`<rect x="${X(a)}" y="${Y(0)}" width="${z*k}" height="${hv*kv}" fill="${DC.q}" opacity=".55"/><rect x="${X(b-z)}" y="${Y(0)}" width="${z*k}" height="${hv*kv}" fill="${DC.q}" opacity=".55"/>`;
+    for(let x=5;x<=z;x+=sP){s+=st(a+x);s+=st(b-x)}
+    for(let x=z+sC;x<Ln-z;x+=sC)s+=st(a+x);
+    s+=dimH(X(a),X(b),Y(0)-12,`Ln ${fmt(Ln,0)}`)+dimH(X(a),X(a+z),Y(hv)+16,`${fmt(z,0)}`,false)+dimH(X(a+z),X(b-z),Y(hv)+16,`@${v.sMaxC}`,false)+dimH(X(b-z),X(b),Y(hv)+16,`${fmt(z,0)}`,false);
+    s+=tx(X(a+z/2),Y(hv/2)+4,`@${v.sP}`,{c:DC.s,fs:10})+tx(X(b-z/2),Y(hv/2)+4,`@${v.sP}`,{c:DC.s,fs:10});
+    s+=dimH(X(pos[i]),X(pos[i+1]),Y(hv+25)+34,`${fmt(l/100,2)} m`,false);});
+  // refuerzo adicional (bastones) sobre los apoyos: el mayor entre Ln/3 y el bastón calculado en Anclaje
+  if(v.nAdic>0){const yb=re+1+mx(V.fiSup/10,2.5);
+    pos.forEach((x,i)=>{const lnL=i>0?L[i-1]-bc:0, lnR=i<L.length?L[i]-bc:0;
+      const LbC=R&&R.an?R.an.Lbaston:0, lb=(ln)=>mx(ln/3,LbC);
+      const a=i>0?x-bc/2-lb(lnL):-bc/2+re+2, b=i<L.length?x+bc/2+lb(lnR):x+bc/2-re-2;
+      s+=`<line x1="${X(a)}" x2="${X(b)}" y1="${Y(yb)}" y2="${Y(yb)}" stroke="${DC_ADIC}" stroke-width="2.4"/>`;
+      if(i<L.length)s+=tx(X(b)-2,Y(yb)+12,`${v.nAdic} ø${V.fiSup} · ${fmt(lb(lnR),0)}`,{a:"end",c:DC_ADIC,fs:9})})}
+  // varillas continuas con ganchos a 90° en los extremos
+  const x0=cutL?-bc/2:-bc/2+re+2, x1=cutR?pos.at(-1)+bc/2:pos.at(-1)+bc/2-re-2, ys=re+1, yi=hv-re-1, gh=mn(12*V.fiSup/10,hv-2*re-4);
+  const gL=(y,d)=>cutL?"":`${X(x0)},${Y(y+d)} `, gR=(y,d)=>cutR?"":` ${X(x1)},${Y(y+d)}`;
+  s+=`<polyline points="${gL(ys,gh)}${X(x0)},${Y(ys)} ${X(x1)},${Y(ys)}${gR(ys,gh)}" fill="none" stroke="${DC.r}" stroke-width="2"/>`;
+  s+=`<polyline points="${cutL?"":`${X(x0+3)},${Y(yi-gh)} `}${X(cutL?x0:x0+3)},${Y(yi)} ${X(cutR?x1:x1-3)},${Y(yi)}${cutR?"":` ${X(x1-3)},${Y(yi-gh)}`}" fill="none" stroke="${DC.r}" stroke-width="2"/>`;
+  if(cutL)s+=tx(X(-bc/2)-4,Y(hv/2)+4,"…",{a:"end",fs:14,c:"var(--ink)"});
+  if(cutR)s+=tx(X(pos.at(-1)+bc/2)+4,Y(hv/2)+4,"…",{a:"start",fs:14,c:"var(--ink)"});
+  s+=tx(pad,h-22,`Viga eje ${dirX?LET[n.j]:String(n.i+1)}, tramos ${labs[0]}–${labs.at(-1)}${cutL||cutR?` de ${Lall.length}`:""} · ${V.b}×${V.h} · ${v.nNeg} ø${V.fiSup} sup. / ${v.nPos} ø${V.fiInf} inf. · E ø${V.fiEst}`,{a:"start",c:"var(--ink)",fs:11});
+  s+=tx(pad,h-6,`Escala vertical ampliada ×${(kv/k).toFixed(1)} para leer el armado`,{a:"start",fs:9});
+  return s+`</svg>`;
+}
+
+function dwgColSec(c){
+  const C=P.col, k=mn(240/C.a,240/C.p,5), pad=46, w=C.a*k+2*pad+80, h=C.p*k+2*pad;
+  const X=(x)=>pad+x*k, Y=(y)=>pad+y*k, re=C.rec, fe=C.fiEst/10, rE=C.fiEsq/20, rL=C.fiLong/20;
+  let s=svgOpen(w,h,"Sección de columna");
+  s+=`<rect x="${X(0)}" y="${Y(0)}" width="${C.a*k}" height="${C.p*k}" fill="${DC.c}" stroke="${DC.e}" stroke-width="1.4"/>`;
+  s+=`<rect x="${X(re)}" y="${Y(re)}" width="${(C.a-2*re)*k}" height="${(C.p-2*re)*k}" rx="${2*k}" fill="none" stroke="${DC.s}" stroke-width="1.6"/>`;
+  const x0=re+fe+rE, x1=C.a-re-fe-rE, y0=re+fe+rE, y1=C.p-re-fe-rE;
+  const xsA=[...Array(C.varA)].map((_,i)=>x0+(x1-x0)*i/(C.varA-1)), ysP=[...Array(C.varP)].map((_,i)=>y0+(y1-y0)*i/(C.varP-1));
+  // vinchas: en cada dirección, sobre varillas intermedias equiespaciadas
+  const pickIdx=(n,m)=>{const out=[];for(let i=1;i<=m;i++)out.push(Math.round(i*(n-1)/(m+1)));return [...new Set(out)].filter(i=>i>0&&i<n-1)};
+  const Lh=mx(6*C.fiEst/10,7.5)/Math.SQRT2;
+  s+=hook135(X,Y,re,fe,C.fiEst);
+  // vinchas: 135° en un extremo y 90° en el otro
+  pickIdx(C.varA,C.vinchas).forEach(i=>{const x=xsA[i]+rL+fe/2;s+=`<line x1="${X(x)}" x2="${X(x)}" y1="${Y(re+fe/2)}" y2="${Y(C.p-re-fe/2)}" stroke="${DC.s}" stroke-width="1.2"/>`+hookLine(X(x),Y(re+fe/2),X(x-Lh),Y(re+fe/2+Lh))+hookLine(X(x),Y(C.p-re-fe/2),X(x-Lh*1.2),Y(C.p-re-fe/2))});
+  pickIdx(C.varP,C.vinchas).forEach(i=>{const y=ysP[i]+rL+fe/2;s+=`<line y1="${Y(y)}" y2="${Y(y)}" x1="${X(re+fe/2)}" x2="${X(C.a-re-fe/2)}" stroke="${DC.s}" stroke-width="1.2"/>`+hookLine(X(re+fe/2),Y(y),X(re+fe/2+Lh),Y(y-Lh))+hookLine(X(C.a-re-fe/2),Y(y),X(C.a-re-fe/2),Y(y-Lh*1.2))});
+  xsA.forEach((x,i)=>{const r=(i===0||i===C.varA-1)?rE:rL;s+=bar(X(x),Y(y0),r*k)+bar(X(x),Y(y1),r*k)});
+  ysP.slice(1,-1).forEach(y=>{s+=bar(X(x0),Y(y),rL*k)+bar(X(x1),Y(y),rL*k)});
+  s+=dimH(X(0),X(C.a),Y(C.p)+18,`${C.a}`,false)+dimV(X(0)-16,Y(0),Y(C.p),`${C.p}`);
+  s+=tx(X(C.a)+10,Y(6),`4 ø${C.fiEsq}`,{a:"start",c:DC.r})+tx(X(C.a)+10,Y(20),`${c.N-4} ø${C.fiLong}`,{a:"start",c:DC.r})+tx(X(C.a)+10,Y(C.p/2)+4,`E ø${C.fiEst}`,{a:"start",c:DC.s})+tx(X(C.a)+10,Y(C.p/2)+18,`+${C.vinchas} vinchas`,{a:"start",c:DC.s})+tx(X(C.a)+10,Y(C.p/2)+32,`ganchos 135°`,{a:"start",c:DC.s,fs:10});
+  return s+`</svg>`;
+}
+
+function dwgColElev(c){
+  const C=P.col, He=P.geo.He*100, hv=P.viga.h, Hc=He-hv;
+  const k=mn(300/He,3), pad=30, w=C.p*k+260, h=He*k+2*pad;
+  const X=(x)=>pad+70+x*k, Y=(y)=>pad+y*k;
+  let s=svgOpen(w,h,"Elevación de columna");
+  s+=`<rect x="${X(-40)}" y="${Y(0)}" width="${(C.p+80)*k}" height="${hv*k}" fill="${DC.c}" stroke="${DC.e}"/>`;
+  s+=`<rect x="${X(0)}" y="${Y(hv)}" width="${C.p*k}" height="${Hc*k}" fill="${DC.c}" stroke="${DC.e}"/>`;
+  const Lo=mn(c.Lo,Hc/2);
+  s+=`<rect x="${X(0)}" y="${Y(hv)}" width="${C.p*k}" height="${Lo*k}" fill="${DC.q}" opacity=".55"/><rect x="${X(0)}" y="${Y(He-Lo)}" width="${C.p*k}" height="${Lo*k}" fill="${DC.q}" opacity=".55"/>`;
+  const st=(y)=>`<line x1="${X(C.rec)}" x2="${X(C.p-C.rec)}" y1="${Y(y).toFixed(1)}" y2="${Y(y).toFixed(1)}" stroke="${DC.s}" stroke-width="1"/>`;
+  for(let y=5;y<=Lo;y+=mx(C.s,1)){s+=st(hv+y);s+=st(He-y)}
+  for(let y=Lo+c.sMaxCen;y<Hc-Lo;y+=mx(c.sMaxCen,1))s+=st(hv+y);
+  s+=`<line x1="${X(C.rec+1)}" x2="${X(C.rec+1)}" y1="${Y(0)}" y2="${Y(He)}" stroke="${DC.r}" stroke-width="2"/><line x1="${X(C.p-C.rec-1)}" x2="${X(C.p-C.rec-1)}" y1="${Y(0)}" y2="${Y(He)}" stroke="${DC.r}" stroke-width="2"/>`;
+  s+=dimV(X(C.p)+18,Y(hv),Y(hv+Lo),`Lo ${fmt(Lo,0)}`,false)+dimV(X(C.p)+18,Y(hv+Lo),Y(He-Lo),`${fmt(Hc-2*Lo,0)}`,false)+dimV(X(C.p)+18,Y(He-Lo),Y(He),`Lo ${fmt(Lo,0)}`,false);
+  s+=dimV(X(-40)-14,Y(0),Y(He),`He = ${fmt(He,0)}`);
+  s+=tx(X(C.p)+40,Y(hv+Lo/2)+4,`@${C.s}`,{a:"start",c:DC.s,fs:10})+tx(X(C.p)+40,Y(He/2+hv/2)+4,`@${c.sMaxCen}`,{a:"start",c:DC.s,fs:10})+tx(X(C.p)+40,Y(He-Lo/2)+4,`@${C.s}`,{a:"start",c:DC.s,fs:10});
+  return s+`</svg>`;
+}
+
+function dwgNudo(R){
+  const C=P.col, V=P.viga, t=R.q.n.tipo, n=R.q.n;
+  const k=mn(2.2,240/(C.a+160)), pad=20, Lb=80, W=(C.a+2*Lb)*k+2*pad, H=(C.p+2*Lb)*k+2*pad+16;
+  const cx=W/2, cy=pad+(C.p/2+Lb)*k;
+  let s=svgOpen(W,H,"Nudo en planta");
+  const dirs=[["L1",-1,0],["L2",1,0],["L3",0,-1],["L4",0,1]];
+  dirs.forEach(([key,dx,dy])=>{if(!(n[key]>0))return;
+    if(dx){const x=dx<0?cx-C.a/2*k-Lb*k:cx+C.a/2*k;s+=`<rect x="${x}" y="${cy-V.b/2*k}" width="${Lb*k}" height="${V.b*k}" fill="${DC.c}" stroke="${DC.e}"/>`}
+    else{const y=dy<0?cy-C.p/2*k-Lb*k:cy+C.p/2*k;s+=`<rect x="${cx-V.b/2*k}" y="${y}" width="${V.b*k}" height="${Lb*k}" fill="${DC.c}" stroke="${DC.e}"/>`}});
+  s+=`<rect x="${cx-C.a/2*k}" y="${cy-C.p/2*k}" width="${C.a*k}" height="${C.p*k}" fill="var(--accent-soft)" stroke="${DC.s}" stroke-width="2"/>`;
+  s+=tx(cx,cy+4,`${C.a}×${C.p}`,{c:DC.s,fs:11})+tx(cx,H-6,`Nudo ${n.id} · ${t} · vigas ${V.b}×${V.h}`,{fs:10});
+  return s+`</svg>`;
+}
+
+function dwgMuro(mu){
+  const M=P.muro, Ht=M.n*M.H, Pmax=mx(...mu.map(r=>r.P2),1), tmax=mx(...mu.map(r=>r.esp));
+  const kv=mn(300/Ht,90), kp=160/Pmax, kt=1.4, pad=30, w=pad*2+tmax*kt+30+160+90, h=Ht*kv+2*pad;
+  const Y=(y)=>pad+y*kv, xw=pad+40;
+  let s=svgOpen(w,h,"Muro de sótano y empuje");
+  mu.forEach(r=>{s+=`<rect x="${xw+(tmax-r.esp)*kt}" y="${Y(r.Htop)}" width="${r.esp*kt}" height="${M.H*kv}" fill="${DC.c}" stroke="${DC.e}"/>`+tx(xw-6,Y((r.Htop+r.Hb)/2)+4,`${fmt(r.esp,0)} cm`,{a:"end",fs:10})});
+  const x0=xw+tmax*kt+8;
+  s+=`<polygon points="${x0},${Y(0)} ${x0+Pmax*kp},${Y(Ht)} ${x0},${Y(Ht)}" fill="${DC.q}" opacity=".6" stroke="${DC.r}"/>`;
+  mu.forEach(r=>{s+=`<line x1="${x0}" x2="${x0+r.P2*kp}" y1="${Y(r.Hb)}" y2="${Y(r.Hb)}" stroke="${DC.r}" stroke-width=".8"/>`+tx(x0+r.P2*kp+6,Y(r.Hb)-2,`${fmt(r.P2,1)} t/m²`,{a:"start",fs:10})});
+  return s+`</svg>`;
+}
+
+/* ---------- Diagramas ---------- */
+function chartFrame(W,H,pl,pr,pt,pb,xmax,ymin,ymax,xl,yl,ystep,inv){
+  const X=(x)=>pl+x/xmax*(W-pl-pr), Y=inv?(y)=>pt+(y-ymin)/(ymax-ymin)*(H-pt-pb):(y)=>pt+(ymax-y)/(ymax-ymin)*(H-pt-pb);
+  let g="";
+  for(let v=Math.ceil(ymin/ystep)*ystep;v<=ymax+1e-9;v+=ystep){g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="var(--soft)"/>`+tx(pl-6,Y(v)+4,fmt(v,ystep<1?1:0),{a:"end",fs:10})}
+  g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--muted)"/>`;
+  g+=tx(W-pr,H-4,xl,{a:"end",fs:10})+tx(pl,pt-4,yl,{a:"start",fs:10});
+  return {X,Y,g};
+}
+function niceStep(r){const raw=r/5,p=10**Math.floor(Math.log10(raw)),n=raw/p;return (n<1.5?1:n<3.5?2:n<7.5?5:10)*p}
+
+function dgVigaMV(v){
+  const bc=P.col.a/100, ln=v.Lv-bc, w=v.Me*8/ln**2; // carga lineal t/m que reproduce Me
+  const W=640,H=250,pl=52,pr=18,pt=48,pb=30, OR="var(--rebar)", BL="var(--accent)";
+  const Mg=(x)=>w*x*(ln-x)/2;            // parábola isostática (se suma a los Mpr en diseño por capacidad)
+  const Me12=w*ln**2/12, Me24=w*ln**2/24;
+  const Mf=(x)=>Mg(x)-Me12;               // viga empotrada en ambos extremos
+  const ms=(x)=>-v.MprN+(v.MprN+v.MprP)*x/ln, ms2=(x)=>v.MprP-(v.MprN+v.MprP)*x/ln;
+  const S1=x=>Mg(x)+ms(x), S2=x=>Mg(x)+ms2(x);
+  const legend=(items)=>{let x=pl,o="";items.forEach(([t,c,da,fill])=>{o+=fill?`<rect x="${x}" y="10" width="22" height="10" fill="${fill}" stroke="${c}"/>`:`<line x1="${x}" x2="${x+22}" y1="15" y2="15" stroke="${c}" stroke-width="2.2" ${da?'stroke-dasharray="5 3"':""}/>`;o+=tx(x+28,19,t,{a:"start",fs:11,c:"var(--ink)"});x+=36+t.length*6.6});return o};
+  const faces=(F,y0,y1)=>`<rect x="${F.X(0)-8}" y="${y0}" width="8" height="${y1-y0}" fill="var(--soft)"/><rect x="${F.X(ln)}" y="${y0}" width="8" height="${y1-y0}" fill="var(--soft)"/><line x1="${F.X(0)}" x2="${F.X(0)}" y1="${y0}" y2="${y1}" stroke="var(--muted)"/><line x1="${F.X(ln)}" x2="${F.X(ln)}" y1="${y0}" y2="${y1}" stroke="var(--muted)"/>`;
+  const dotv=(F,x,y,c)=>`<circle cx="${F.X(x)}" cy="${F.Y(y)}" r="3.2" fill="${c}"/>`;
+  // ---------- Momento (positivo abajo) ----------
+  let xs=[];for(let i=0;i<=100;i++)xs.push(ln*i/100);
+  const ymax=mx(Me24,...xs.map(S1),...xs.map(S2))*1.12, ymin=-mx(v.MprN,Me12)*1.12;
+  const f=chartFrame(W,H,pl,pr,pt,pb,ln,ymin,ymax,"x (m) desde la cara de la columna","M (t·m)",niceStep(ymax-ymin),true);
+  const pts=(fn)=>xs.map(x=>`${f.X(x).toFixed(1)},${f.Y(fn(x)).toFixed(1)}`).join(" ");
+  const cl=(fn)=>`${f.X(0)},${f.Y(0)} ${pts(fn)} ${f.X(ln)},${f.Y(0)}`;
+  let s=svgOpen(W,H,"Diagrama de momento")+legend([["Gravedad (empotrada)",BL,0,"var(--accent-soft)"],["Sismo →",OR,0],["Sismo ←",OR,1]])+faces(f,pt,H-pb)+f.g;
+  s+=tx(W-pr,pt-6,"positivo abajo (tracción inferior)",{a:"end",fs:10,c:"var(--muted)"});
+  s+=`<polygon points="${cl(Mf)}" fill="var(--accent-soft)" stroke="${BL}" stroke-width="1.8" stroke-linejoin="round"/>`;
+  s+=`<polygon points="${cl(S1)}" fill="none" stroke="${OR}" stroke-width="2" stroke-linejoin="round"/><polygon points="${cl(S2)}" fill="none" stroke="${OR}" stroke-width="1.6" stroke-dasharray="6 4" stroke-linejoin="round"/>`;
+  const xm=xs.reduce((a,x)=>S1(x)>S1(a)?x:a,0);
+  s+=dotv(f,0,-v.MprN,OR)+dotv(f,ln,v.MprP,OR)+dotv(f,0,v.MprP,OR)+dotv(f,ln,-v.MprN,OR)+dotv(f,xm,S1(xm),OR)+dotv(f,ln/2,Me24,BL)+dotv(f,0,-Me12,BL)+dotv(f,ln,-Me12,BL);
+  s+=tx(f.X(0)+8,f.Y(-v.MprN)+4,`−Mpr ${fmt(v.MprN)}`,{a:"start",c:OR,fs:11})+tx(f.X(ln)-8,f.Y(-v.MprN)+4,`−Mpr ${fmt(v.MprN)}`,{a:"end",c:OR,fs:11});
+  s+=tx(f.X(0)+8,f.Y(v.MprP)+4,`+Mpr ${fmt(v.MprP)}`,{a:"start",c:OR,fs:11})+tx(f.X(ln)-8,f.Y(v.MprP)+4,`+Mpr ${fmt(v.MprP)}`,{a:"end",c:OR,fs:11});
+  s+=tx(f.X(xm),f.Y(S1(xm))+16,`máx ${fmt(S1(xm))}`,{c:OR,fs:10});
+  s+=tx(f.X(ln/2),f.Y(Me24)-7,`+wL²/24 = ${fmt(Me24)}`,{c:BL,fs:11})+tx(f.X(0)+8,f.Y(-Me12)-6,`−wL²/12 = ${fmt(Me12)}`,{a:"start",c:BL,fs:10})+tx(f.X(ln)-8,f.Y(-Me12)-6,`−wL²/12 = ${fmt(Me12)}`,{a:"end",c:BL,fs:10});
+  s+=`</svg>`;
+  // ---------- Cortante ----------
+  const Vg=(x)=>v.Vug*(1-2*x/ln), V1=(x)=>v.Vum+Vg(x), V2=(x)=>-v.Vum+Vg(x);
+  const vmax=mx(V1(0),v.Vc*0.75)*1.15, vmin=mn(V2(ln),-v.Vc*0.75)*1.15;
+  const g=chartFrame(W,H,pl,pr,pt,pb,ln,vmin,vmax,"x (m) desde la cara de la columna","V (t)",niceStep(vmax-vmin));
+  const zp=v.zProt/100, y0=pt, y1=H-pb;
+  let s2=svgOpen(W,H,"Diagrama de cortante")+legend([["Sismo →",OR,0,"var(--quad)"],["Sismo ←",OR,1],[v.vcCero?"Vc = 0 en zona protegida":"φVc",BL,1]])+faces(g,pt,H-pb);
+  s2+=`<rect x="${g.X(0)}" y="${y0}" width="${g.X(zp)-g.X(0)}" height="${y1-y0}" fill="var(--quad)" opacity=".22"/><rect x="${g.X(ln-zp)}" y="${y0}" width="${g.X(ln)-g.X(ln-zp)}" height="${y1-y0}" fill="var(--quad)" opacity=".22"/>`;
+  s2+=tx((g.X(0)+g.X(zp))/2,y1-6,`2h = ${fmt(v.zProt,0)} cm`,{fs:10,c:"var(--muted)"})+tx((g.X(ln-zp)+g.X(ln))/2,pt+12,`2h = ${fmt(v.zProt,0)} cm`,{fs:10,c:"var(--muted)"});
+  s2+=g.g;
+  const pv=(fn)=>`${g.X(0)},${g.Y(0)} ${g.X(0)},${g.Y(fn(0))} ${g.X(ln)},${g.Y(fn(ln))} ${g.X(ln)},${g.Y(0)}`;
+  s2+=`<polygon points="${pv(V1)}" fill="var(--quad)" fill-opacity=".55" stroke="${OR}" stroke-width="2" stroke-linejoin="round"/><polygon points="${pv(V2)}" fill="none" stroke="${OR}" stroke-width="1.6" stroke-dasharray="6 4" stroke-linejoin="round"/>`;
+  const vc=0.75*v.Vc;
+  if(v.vcCero){s2+=`<line x1="${g.X(zp)}" x2="${g.X(ln-zp)}" y1="${g.Y(0.75*v.Vc0)}" y2="${g.Y(0.75*v.Vc0)}" stroke="${BL}" stroke-dasharray="3 3"/>`+tx(g.X(ln/2),g.Y(0.75*v.Vc0)-5,`φVc = ${fmt(0.75*v.Vc0)} (fuera de 2h)`,{c:BL,fs:10})}
+  else{s2+=`<line x1="${g.X(0)}" x2="${g.X(ln)}" y1="${g.Y(vc)}" y2="${g.Y(vc)}" stroke="${BL}" stroke-dasharray="3 3"/><line x1="${g.X(0)}" x2="${g.X(ln)}" y1="${g.Y(-vc)}" y2="${g.Y(-vc)}" stroke="${BL}" stroke-dasharray="3 3"/>`+tx(g.X(ln/2),g.Y(vc)-5,`φVc = ${fmt(vc)}`,{c:BL,fs:10})}
+  s2+=dotv(g,0,V1(0),OR)+dotv(g,ln,V1(ln),OR)+dotv(g,0,V2(0),OR)+dotv(g,ln,V2(ln),OR);
+  s2+=tx(g.X(0)+8,g.Y(V1(0))-6,`Ve ${fmt(V1(0))}`,{a:"start",c:OR,fs:11})+tx(g.X(ln)-8,g.Y(V1(ln))-6,fmt(V1(ln)),{a:"end",c:OR,fs:11});
+  s2+=tx(g.X(0)+8,g.Y(V2(0))+15,fmt(V2(0)),{a:"start",c:OR,fs:11})+tx(g.X(ln)-8,g.Y(V2(ln))+15,`Ve ${fmt(V2(ln))}`,{a:"end",c:OR,fs:11});
+  s2+=`</svg>`;
+  return {M:s,V:s2,ln,w};
+}
+
+function dgColPu(R){
+  const fc=P.mat.fc, fy=P.mat.fy, pz=R.pz, rho=0.01;
+  const rows=pz.grupos.map(gq=>{const f=pz.filas[gq.desde-1].interior, l=gq.interior, Ag=l*l, phiPn=0.65*0.8*(0.85*fc*Ag*(1-rho)+rho*Ag*fy)/1000;return {lab:`P${gq.desde}–${gq.hasta}`,Pu:f.Pu,phiPn,l}});
+  rows.push({lab:`Tipo ${P.col.a}×${P.col.p}`,Pu:R.PuSel,phiPn:0.65*R.cl.Pmax,l:P.col.a,tipo:true});
+  const W=620,rowH=34,pt=20,H=pt+rows.length*rowH+24,pl=110,pr=60;
+  const vmax=mx(...rows.flatMap(r=>[r.Pu,r.phiPn]))*1.05, X=(v)=>pl+v/vmax*(W-pl-pr);
+  let s=svgOpen(W,H,"Pu contra φPn");
+  rows.forEach((r,i)=>{const y=pt+i*rowH, ok=r.phiPn>=r.Pu;
+    s+=tx(pl-8,y+16,r.lab,{a:"end",fs:10,c:"var(--ink)"});
+    s+=`<rect x="${pl}" y="${y+2}" width="${X(r.phiPn)-pl}" height="11" fill="var(--accent)" opacity=".75"/><rect x="${pl}" y="${y+15}" width="${X(r.Pu)-pl}" height="11" fill="${ok?"var(--ok)":"var(--no)"}" opacity=".8"/>`;
+    s+=tx(X(r.phiPn)+4,y+12,`φPn ${fmt(r.phiPn,0)}`,{a:"start",fs:9})+tx(X(r.Pu)+4,y+25,`Pu ${fmt(r.Pu,0)}`,{a:"start",fs:9,c:ok?"var(--ok)":"var(--no)"});});
+  s+=tx(pl,H-6,"Columna interior por grupo de pisos (ρ = 1 %) y sección tipo con el Pu del nudo seleccionado",{a:"start",fs:9});
+  return s+`</svg>`;
+}
+
+function dgNudoF(n){
+  const W=320,H=240,cx=160,cy=120,c=40;
+  const ar=(x1,y1,x2,y2,col)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="2.2" marker-end="url(#ah-${col.replace(/\W/g,"")})"/>`;
+  const mk=(col)=>`<marker id="ah-${col.replace(/\W/g,"")}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${col}"/></marker>`;
+  let s=svgOpen(W,H,"Fuerzas en el nudo")+`<defs>${mk("var(--rebar)")}${mk("var(--accent)")}</defs>`;
+  s+=`<rect x="${cx-c}" y="10" width="${2*c}" height="${H-20}" fill="var(--soft)" stroke="var(--ink)"/><rect x="10" y="${cy-28}" width="${W-20}" height="56" fill="var(--soft)" stroke="var(--ink)"/><rect x="${cx-c}" y="${cy-28}" width="${2*c}" height="56" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.6"/>`;
+  s+=ar(cx-c+4,cy-18,cx-c-70,cy-18,"var(--rebar)")+tx(cx-c-40,cy-24,`T1 ${fmt(n.T1,1)}`,{c:"var(--rebar)",fs:10});
+  s+=ar(cx+c-4,cy+18,cx+c+70,cy+18,"var(--rebar)")+tx(cx+c+40,cy+34,`T2 ${fmt(n.T2,1)}`,{c:"var(--rebar)",fs:10});
+  s+=ar(cx+c+30,40,cx-c-30,40,"var(--accent)")+tx(cx,32,`Vcol ${fmt(n.Vcol,1)}`,{c:"var(--accent)",fs:10});
+  s+=tx(cx,cy+4,`Vj ${fmt(n.Vj,1)}`,{c:"var(--ink)",fs:11})+tx(cx,H-16,`φVn ${fmt(n.Vn,1)} t`,{fs:10});
+  return s+`</svg>`;
+}
+
+/* ============================================================
+   UI
+   ============================================================ */
+const TABS=[["datos","Malla y cuadrantes"],["losa","Losa y cargas"],["viga","Vigas"],["columna","Columnas"],["nudo","Nudo fuerte–viga débil"],["anclaje","Anclaje y traslapes"],["sismo","Sísmico NEC"],["sotano","Muro de sótano"],["torsion","Viga con volado"],["criterios","Criterios a confirmar"],["resumen","Resumen y exportar"]];
+const fmt=(x,d=2)=>x==null||isNaN(x)||!isFinite(x)?"—":Number(x).toLocaleString("es-EC",{minimumFractionDigits:d,maximumFractionDigits:d});
+const pill=(ok,t)=>`<span class="pill ${ok?"ok":"no"}">${t||(ok?"OK":"NO")}</span>`;
+const esc=(s)=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function fld(path,label,unit,opts={}){
+  const v=get(path), id="f-"+path.replace(/\./g,"-");
+  let ctl;
+  if(opts.options){const ops=opts.options.some(([val])=>String(val)===String(v))?opts.options:[...opts.options,[v,`ø${v} mm`]];ctl=`<select id="${id}" data-k="${path}">${ops.map(([val,t])=>`<option value="${val}"${String(v)===String(val)?" selected":""}>${esc(t)}</option>`).join("")}</select>`}
+  else ctl=`<input id="${id}" data-k="${path}" type="${opts.text?"text":"number"}" ${opts.text?"":`step="${opts.step||"any"}" min="0" inputmode="decimal"`} value="${v==null?"":esc(v)}" ${opts.ph!=null?`placeholder="${esc(opts.ph)}"`:""} class="${opts.auto?"auto":""}">`;
+  return `<label class="f ${opts.wide?"wide":""}" for="${id}"><span class="lab"><span>${label}</span><span class="u">${unit||""}</span></span>${ctl}</label>`;
+}
+function row(label,val,unit,extra="",key=false,fx=""){
+  return `<tr class="${key?"key":""}"><td>${label}${fx?`<div class="fx">${fx}</div>`:""}</td><td class="v">${val}</td><td class="u">${unit||""}</td><td>${extra}</td></tr>`;
+}
+const T=(rows)=>`<div class="tbl"><table><tbody>${rows.join("")}</tbody></table></div>`;
+
+function renderTabs(ES){
+  document.getElementById("tabs").innerHTML=TABS.map(([k,t],ix)=>`<button role="tab" data-tab="${k}" aria-selected="${k===TAB}"><span class="n">${String(ix+1).padStart(2,"0")}</span>${ES&&ES[k]?dot(ES[k].s):""}${t}</button>`).join("");
+}
+
+function planSVG(R,small=false){
+  const {m,q,pz}=R, W=640, pad=46;
+  const sc=mn((W-2*pad)/mx(m.Ax,1),(small?360:440)/mx(m.Ay,1));
+  const H=m.Ay*sc+2*pad;
+  const X=(x)=>pad+x*sc, Y=(y)=>pad+y*sc;
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Plano de la malla estructural">`;
+  // cuadrantes del nudo seleccionado
+  const n=q.n, qs=[];
+  if(n.i>0&&n.j>0)qs.push([m.xs[n.i-1],m.ys[n.j-1],m.xs[n.i],m.ys[n.j],"1"]);
+  if(n.i<m.lx.length&&n.j>0)qs.push([m.xs[n.i],m.ys[n.j-1],m.xs[n.i+1],m.ys[n.j],"2"]);
+  if(n.i>0&&n.j<m.ly.length)qs.push([m.xs[n.i-1],m.ys[n.j],m.xs[n.i],m.ys[n.j+1],"3"]);
+  if(n.i<m.lx.length&&n.j<m.ly.length)qs.push([m.xs[n.i],m.ys[n.j],m.xs[n.i+1],m.ys[n.j+1],"4"]);
+  qs.forEach(([x0,y0,x1,y1,k])=>{const lxp=n.x+1.5*((x0+x1)/2-n.x), lyp=n.y+1.5*((y0+y1)/2-n.y);s+=`<rect x="${X(x0)}" y="${Y(y0)}" width="${(x1-x0)*sc}" height="${(y1-y0)*sc}" fill="var(--quad)" opacity=".55"/><text x="${X(lxp)}" y="${Y(lyp)+4}" text-anchor="middle" font-size="11" fill="var(--rebar)" font-family="var(--f-mono)">${["I","II","III","IV"][k-1]}</text>`});
+  // área tributaria
+  const tx0=n.x-n.L1/2, tx1=n.x+n.L2/2, ty0=n.y-n.L3/2, ty1=n.y+n.L4/2;
+  s+=`<rect x="${X(tx0)}" y="${Y(ty0)}" width="${(tx1-tx0)*sc}" height="${(ty1-ty0)*sc}" fill="none" stroke="var(--rebar)" stroke-dasharray="4 3" stroke-width="1.5"/>`;
+  // ejes
+  m.xs.forEach((x,i)=>{s+=`<line x1="${X(x)}" y1="${pad-22}" x2="${X(x)}" y2="${Y(m.Ay)+22}" stroke="var(--muted)" stroke-width=".6" stroke-dasharray="6 3 1 3"/><circle cx="${X(x)}" cy="${pad-30}" r="10" fill="var(--panel)" stroke="var(--muted)"/><text x="${X(x)}" y="${pad-26}" text-anchor="middle" font-size="11" fill="var(--ink)" font-family="var(--f-mono)">${i+1}</text>`});
+  m.ys.forEach((y,j)=>{s+=`<line x1="${pad-22}" y1="${Y(y)}" x2="${X(m.Ax)+22}" y2="${Y(y)}" stroke="var(--muted)" stroke-width=".6" stroke-dasharray="6 3 1 3"/><circle cx="${pad-30}" cy="${Y(y)}" r="10" fill="var(--panel)" stroke="var(--muted)"/><text x="${pad-30}" y="${Y(y)+4}" text-anchor="middle" font-size="11" fill="var(--ink)" font-family="var(--f-mono)">${LET[j]}</text>`});
+  // cotas
+  m.lx.forEach((l,i)=>{s+=`<text x="${X(m.xs[i]+l/2)}" y="${Y(m.Ay)+36}" text-anchor="middle" font-size="10" fill="var(--muted)" font-family="var(--f-mono)">${fmt(l,2)}</text>`});
+  m.ly.forEach((l,j)=>{s+=`<text x="${X(m.Ax)+30}" y="${Y(m.ys[j]+l/2)+3}" font-size="10" fill="var(--muted)" font-family="var(--f-mono)">${fmt(l,2)}</text>`});
+  // vigas
+  const F=P.ficha||{}, TD=R.todos, SC={ok:"var(--ok)",warn:"var(--warn)",no:"var(--no)"};
+  const bOf=(i,j,d)=>TD.vigas.find(b=>b.i===i&&b.j===j&&b.dir===d)||{s:"ok",tipo:""};
+  m.ys.forEach((y,j)=>m.lx.forEach((l,i)=>{const on=F.tipo==="viga"&&F.dir==="X"&&F.i===i&&F.j===j;s+=`<g class="beam" data-i="${i}" data-j="${j}" data-dir="X" tabindex="0" role="button" aria-label="Viga ${LET[j]}${i+1}–${LET[j]}${i+2}"><title>Viga ${LET[j]}${i+1}–${LET[j]}${i+2}</title><line x1="${X(m.xs[i])}" y1="${Y(y)}" x2="${X(m.xs[i+1])}" y2="${Y(y)}" stroke="transparent" stroke-width="14"/><line class="bl" x1="${X(m.xs[i])}" y1="${Y(y)}" x2="${X(m.xs[i+1])}" y2="${Y(y)}" stroke="${on?"var(--rebar)":SC[bOf(i,j,"X").s]}" stroke-width="${on?4:2.4}" opacity="${on?1:.75}"/>${small?"":`<text x="${(X(m.xs[i])+X(m.xs[i+1]))/2}" y="${Y(y)-5}" text-anchor="middle" font-size="10" fill="${SC[bOf(i,j,"X").s]}" font-family="var(--f-mono)" paint-order="stroke" stroke="var(--panel)" stroke-width="3">${bOf(i,j,"X").tipo}</text>`}</g>`}));
+  m.xs.forEach((x,i)=>m.ly.forEach((l,j)=>{const on=F.tipo==="viga"&&F.dir==="Y"&&F.i===i&&F.j===j;s+=`<g class="beam" data-i="${i}" data-j="${j}" data-dir="Y" tabindex="0" role="button" aria-label="Viga ${LET[j]}${i+1}–${LET[j+1]}${i+1}"><title>Viga ${LET[j]}${i+1}–${LET[j+1]}${i+1}</title><line x1="${X(x)}" y1="${Y(m.ys[j])}" x2="${X(x)}" y2="${Y(m.ys[j+1])}" stroke="transparent" stroke-width="14"/><line class="bl" x1="${X(x)}" y1="${Y(m.ys[j])}" x2="${X(x)}" y2="${Y(m.ys[j+1])}" stroke="${on?"var(--rebar)":SC[bOf(i,j,"Y").s]}" stroke-width="${on?4:2.4}" opacity="${on?1:.75}"/>${small?"":`<text x="${X(x)+5}" y="${(Y(m.ys[j])+Y(m.ys[j+1]))/2+4}" text-anchor="start" font-size="10" fill="${SC[bOf(i,j,"Y").s]}" font-family="var(--f-mono)" paint-order="stroke" stroke="var(--panel)" stroke-width="3">${bOf(i,j,"Y").tipo}</text>`}</g>`}));
+  // columnas (sección de planta baja)
+  m.nodos.forEach(nd=>{
+    const l=pz.ladoNodo(nd,1)/100, side=mx(l*sc,8), selc=nd.i===n.i&&nd.j===n.j;
+    const fill=nd.tipo==="interior"?"var(--accent)":(nd.tipo==="medianero"?"var(--muted)":"var(--ink)");
+    s+=`<g class="node" data-i="${nd.i}" data-j="${nd.j}" tabindex="0" role="button" aria-label="Nudo ${nd.id}, ${nd.tipo}"><title>${nd.id} · ${nd.tipo} · At ${fmt(nd.At)} m²</title><rect x="${X(nd.x)-14}" y="${Y(nd.y)-14}" width="28" height="28" fill="transparent"/><rect class="col" x="${X(nd.x)-side/2}" y="${Y(nd.y)-side/2}" width="${side}" height="${side}" fill="${fill}" stroke="${selc?"var(--rebar)":"none"}" stroke-width="${selc?3:0}"/>${(()=>{const d=TD.nudos.find(z=>z.n===nd);return d?`<circle cx="${X(nd.x)+side/2+2}" cy="${Y(nd.y)-side/2-2}" r="4.5" fill="${SC[d.s]}" stroke="var(--panel)" stroke-width="1.5"/>${small?"":`<text x="${X(nd.x)+side/2+8}" y="${Y(nd.y)+side/2+11}" font-size="10" fill="var(--ink)" font-family="var(--f-mono)" paint-order="stroke" stroke="var(--panel)" stroke-width="3">${d.tipo}</text>`}`:""})()}</g>`;
+  });
+  s+=`</svg>`;
+  return s;
+}
+
+function viewDatos(R){
+  const {q,m}=R;
+  const auto=(k)=>P.cuad[k]==null||P.cuad[k]==="";
+  return `<div class="grid2">
+  <div>
+    <div class="card"><h2>Datos del proyecto</h2><div class="fields">
+      ${fld("meta.nombre","Nombre del proyecto","",{text:true,wide:true})}
+      ${fld("geo.lx","Luces en X (ejes 1, 2, 3…)","m",{text:true,wide:true})}
+      ${fld("geo.ly","Luces en Y (ejes A, B, C…)","m",{text:true,wide:true})}
+      ${fld("geo.pisos","Número de pisos","u")}
+      ${fld("geo.He","Altura de entrepiso","m")}
+      ${fld("mat.fc","f'c","kg/cm²")}
+      ${fld("mat.fy","fy","kg/cm²")}
+    </div><p class="note">Escribe las luces separadas por comas, de izquierda a derecha y de arriba hacia abajo.</p></div>
+    <div class="card"><h2>Cuadrantes del nudo</h2>
+      <div class="sel-badge"><b>${q.n.id}</b><span class="pill warn">${q.n.tipo}</span><span class="muted">Clic en un nudo del plano para cambiarlo</span></div>
+      <div class="quads">
+        ${fld("cuad.L1","L1 · luz izquierda (X)","m",{ph:fmt(q.n.L1),auto:auto("L1")})}
+        ${fld("cuad.L2","L2 · luz derecha (X)","m",{ph:fmt(q.n.L2),auto:auto("L2")})}
+        ${fld("cuad.L3","L3 · luz superior (Y)","m",{ph:fmt(q.n.L3),auto:auto("L3")})}
+        ${fld("cuad.L4","L4 · luz inferior (Y)","m",{ph:fmt(q.n.L4),auto:auto("L4")})}
+      </div>
+      <p class="note">Vacío = valor de la malla (borde punteado). Escribe un valor para forzarlo.</p>
+      ${T([row("Área tributaria At",fmt(q.At),"m²","",true,"(L1/2 + L2/2)·(L3/2 + L4/2)"),
+           row("Lv en X = máx(L1, L2)",fmt(mx(q.L1,q.L2)),"m"),row("Lt en X = (L3 + L4)/2",fmt((q.L3+q.L4)/2),"m"),
+           row("Lv en Y = máx(L3, L4)",fmt(mx(q.L3,q.L4)),"m"),row("Lt en Y = (L1 + L2)/2",fmt((q.L1+q.L2)/2),"m"),
+           row("Pu columna (base)",fmt(R.PuSel),"t","",false,"At · Cu · pisos · Fm"),row("Ag necesaria (base)",fmt(R.AgSel,0),"cm²","",false,`→ ${fmt(sq(R.AgSel),1)} cm de lado`)])}
+    </div>
+  </div>
+  <div>
+    <div class="card plan"><h2>Malla estructural</h2>${planSVG(R)}
+      <div class="legend"><span><i style="background:var(--accent)"></i>Interior</span><span><i style="background:var(--muted)"></i>Medianero</span><span><i style="background:var(--ink)"></i>Esquina</span><span><i style="background:var(--quad)"></i>Cuadrantes I–IV</span><span><i style="border:1.5px dashed var(--rebar)"></i>Área tributaria</span><span><i style="background:var(--ok)"></i>Cumple</span><span><i style="background:var(--warn)"></i>Revisar</span><span><i style="background:var(--no)"></i>No cumple</span></div><p class="note">Cada viga y cada columna lleva el color de su semáforo y su tipo (V1, V2…, C1, C2…), diseñados con sus propias luces y áreas tributarias.</p>
+      <p class="note">Toca una columna o una viga para abrir su ficha. Columnas dibujadas con la sección de planta baja. Planta: ${fmt(m.Ax)} × ${fmt(m.Ay)} m = ${fmt(m.Aplanta)} m² · ${m.nodos.length} nudos.</p>
+    </div>
+    ${fichaHTML(R)}
+    <div class="card"><h2>Todos los nudos</h2><div class="tbl"><table><thead><tr><th>Nudo</th><th>Tipo</th><th>L1</th><th>L2</th><th>L3</th><th>L4</th><th>At m²</th><th>Pu base t</th><th>Lado base cm</th></tr></thead><tbody>
+    ${m.nodos.map(nd=>{const Pu=nd.At*R.ls.Cu*P.geo.pisos*P.col.Fm;return `<tr ${nd.i===q.n.i&&nd.j===q.n.j?'class="key"':""}><td>${nd.id}</td><td>${nd.tipo}</td><td class="v">${fmt(nd.L1)}</td><td class="v">${fmt(nd.L2)}</td><td class="v">${fmt(nd.L3)}</td><td class="v">${fmt(nd.L4)}</td><td class="v">${fmt(nd.At)}</td><td class="v">${fmt(Pu,1)}</td><td class="v">${R.pz.ladoNodo(nd,1)}</td></tr>`}).join("")}
+    </tbody></table></div></div>
+  </div></div>`;
+}
+
+function viewLosa(R){
+  const L=R.ls;
+  return `<div class="grid2"><div>
+  <div class="card"><h2>Losa nervada</h2><div class="fields">
+    ${fld("losa.tc","Loseta de compresión tc","cm")}${fld("losa.bn","Ancho de nervio bn","cm")}
+    ${fld("losa.bb","Bloque (lado) bb","cm")}${fld("losa.hb","Altura de bloque hb","cm")}
+    ${fld("losa.nRompe","Vigas rompe inercia por vano","",{options:[["0","Ninguna"],["1","1 (al centro del vano)"],["2","2 (a tercios del vano)"]]})}
+    ${+P.losa.nRompe?fld("losa.bRompe","Ancho de la viga rompe inercia","cm"):""}
+  </div>${+P.losa.nRompe?`<p class="note">La viga rompe inercia va perpendicular a los nervios, con la misma altura de la losa (${L.H} cm), y divide el vano: la luz de cálculo baja de ${fmt(L.Lmax)} m a ${fmt(L.Lef)} m.</p>`:`<p class="note">Si la inercia no alcanza, agregue una viga rompe inercia: divide el vano y baja la luz de cálculo.</p>`}</div>
+  <div class="card"><h2>1 · Carga muerta de la losa</h2><div class="fields">
+    ${fld("losa.alivi","Alivianamiento","",{options:[["bloque","Con bloques"],["flex","Sin bloques (espumaflex)"]],wide:true})}
+    ${P.losa.alivi==="flex"?fld("losa.gFlex","Peso espumaflex","t/m³"):fld("losa.nBloq","Bloques por m²","u")+fld("losa.kgBloq","Peso por bloque","kg")}
+    ${fld("losa.paredTipo","Paredes","",{options:[["pesadas",`Pesadas (${P.losa.pPesadas} t/m²)`],["livianas",`Livianas (${P.losa.pLivianas} t/m²)`]]})}
+    ${P.losa.paredTipo==="livianas"?fld("losa.pLivianas","Peso paredes livianas","t/m²"):fld("losa.pPesadas","Peso paredes pesadas","t/m²")}
+    ${fld("losa.piso","Piso","t/m²")}${fld("losa.techo","Techo (cielo raso, instalaciones)","t/m²")}
+  </div>
+  <div class="sum"><div class="sum-terms"><span>Losa aligerada <b>${fmt(L.pesoLosa,3)}</b></span><span>+ Piso <b>${fmt(P.losa.piso,3)}</b></span><span>+ Techo <b>${fmt(P.losa.techo,3)}</b></span><span>+ Paredes <b>${fmt(L.pParedes,3)}</b></span></div>
+  <div class="sum-total">Carga muerta Cm = <b>${fmt(L.CmCalc,3)}</b> t/m²</div></div></div>
+  <div class="card"><h2>2 · Carga viva</h2><div class="fields">
+    ${fld("losa.usoCv","Uso de la edificación","",{wide:true,options:[...USOS_CV.map(([k,t,q])=>[k,`${t} · ${q.toFixed(2)} kN/m²`]),["manual","Otro valor (escribir a mano)"]]})}
+    ${fld("losa.Cv","Carga viva Cv","t/m²")}
+  </div><p class="note">${P.losa.usoCv!=="manual"?`NEC-SE-CG, tabla 9: ${(USOS_CV.find(u=>u[0]===P.losa.usoCv)||[,,0])[2].toFixed(2)} kN/m² ÷ 9.81 = ${fmt(P.losa.Cv,3)} t/m².`:"Valor escrito a mano. Escoja un uso para tomar el de la NEC-SE-CG, tabla 9."}</p>
+  <div class="sum"><div class="sum-total">Cu = 1.2 × ${fmt(L.Cm,3)} + 1.6 × ${fmt(L.Cv,3)} = <b>${fmt(L.Cu,3)}</b> t/m²</div></div>${P.crit.pesoLosa==="plantilla"&&P.losa.CmFuente==="manual"?`<p class="note"><span class="pill warn">Ejemplo del Excel</span> usa Cm = ${P.losa.CmManual} t/m² escrita a mano.</p>`:""}</div>
+  </div><div class="res-grid">
+  <div class="card" style="grid-column:1/-1"><h2>Corte de la losa</h2>${dwgLosa()}</div>
+  <div class="card"><h2>Altura de losa</h2>${T([
+    row("Luz mayor de la malla",fmt(L.Lmax),"m"),...(L.nR?[row("Luz de cálculo con rompe inercia",fmt(L.Lef),"m","",true,`L / ${L.nR+1}`)]:[]),row("h mínima maciza",fmt(L.hmin,1),"cm","",false,L.nR?"0.03 · L cálculo":"0.03 · L"),
+    row("Altura total nervada H",fmt(L.H,0),"cm","",true,"tc + hb"),row("Módulo",fmt(L.Lm,0),"cm","",false,"2bn + 2bb"),
+    row("Centro de gravedad",fmt(L.cg),"cm"),row("I nervada",fmt(L.It,0),"cm⁴"),row("I maciza equivalente",fmt(L.Imac,0),"cm⁴","",false,"Lm·hmin³/12"),
+    row("Inercia",L.okI?pill(true):`<span class="pill warn">Agregue rompe inercia</span>`,"",""),row("h maciza equivalente",fmt(L.heq),"cm","",false,"(12·I/Lm)^(1/3)"),row("Luz máxima permitida",fmt(L.Lperm),"m",L.okL?pill(true):`<span class="pill warn">Revisar</span>`,true)])}</div>
+  <div class="card"><h2>Carga muerta y combinación</h2>${T([
+    ...(P.crit.pesoLosa==="plantilla"?[row("Peso hormigón (plantilla)",fmt(L.pesoH,3),"t/m²","",false,`${fmt(L.Vh,4)} m³ por módulo × 2.4`)]:
+      [row("Loseta de compresión",fmt(L.loseta,3),"t/m²","",false,`${P.losa.tc} cm × 2.4 t/m³`),row("Nervios",fmt(L.nervios,3),"t/m²","",false,"volumen de nervios por m² × 2.4")]),
+    row(P.losa.alivi==="flex"?"Alivianamiento espumaflex":"Alivianamiento bloques",fmt(L.pesoB,3),"t/m²","",false,P.crit.pesoLosa==="plantilla"?`${L.gAl} t/m³ × hb`:(P.losa.alivi==="flex"?`volumen de huecos × ${P.losa.gFlex} t/m³`:`${P.losa.nBloq} u × ${P.losa.kgBloq} kg`)),
+    row("Losa aligerada",fmt(L.pesoLosa,3),"t/m²","",true,"loseta + nervios + alivianamiento"),
+    row("Piso",fmt(P.losa.piso,3),"t/m²"),row("Techo",fmt(P.losa.techo,3),"t/m²"),
+    row(`Paredes ${P.losa.paredTipo}`,fmt(L.pParedes,3),"t/m²"),
+    row("Carga muerta Cm",fmt(L.CmCalc,3),"t/m²","",true,"losa aligerada + piso + techo + paredes"),
+    ...(L.Cm!==L.CmCalc?[row("Cm usada (ejemplo del Excel)",fmt(L.Cm,3),"t/m²","",true)]:[]),row("Cv",fmt(L.Cv,3),"t/m²"),
+    row("Cu = 1.2 Cm + 1.6 Cv",fmt(L.Cu,3),"t/m²","",true,"NEC-SE-CG 3.4.3, combinación 2")])}</div>
+  <div class="card" style="grid-column:1/-1"><h2>Combinaciones de carga NEC-SE-CG 3.4.3</h2><div class="tbl"><table><thead><tr><th>N.º</th><th>Combinación</th><th>Parte gravitacional t/m²</th><th>Columna ${R.q.n.id} en la base, sin E (t)</th><th></th></tr></thead><tbody>
+    ${L.combos.map(([n,t,w,e])=>`<tr ${!e&&w===mx(...L.combos.filter(c=>!c[3]).map(c=>c[2]))?'class="key"':""}><td>${n}</td><td>${t}</td><td class="v">${fmt(w,3)}</td><td class="v">${fmt(R.q.At*w*P.geo.pisos,1)}</td><td>${e?'<span class="pill warn">+ E de ETABS</span>':(w===mx(...L.combos.filter(c=>!c[3]).map(c=>c[2]))?pill(true,"Gobierna gravedad"):"")}</td></tr>`).join("")}
+  </tbody></table></div><p class="note">Sin viento, granizo ni cubierta (Lr, S, R, W = 0). Las combinaciones 5 y 7 necesitan las fuerzas sísmicas E del modelo de ETABS. La 7 controla tracción y volteo. El predimensionamiento usa la combinación 2 multiplicada por Fm.</p></div>
+  </div></div>`;
+}
+
+const ceil5=x=>Math.ceil(x/5-1e-9)*5;
+function secOptima(v){
+  const hs=b=>sq(v.Mdis*1e5/0.145/P.mat.fc/b)+P.viga.rec;
+  for(let b=25;b<=120;b+=5){const h=ceil5(1.3*b);if(h>=hs(b))return {b,h,rel:h/b,hs:hs(b)}}
+  return null;
+}
+function relGauge(rel){
+  const w=320,h=46,x0=14,x1=w-14,a=0.9,z=1.8,X=r=>x0+(Math.min(z,Math.max(a,r))-a)/(z-a)*(x1-x0);
+  let s=`<svg viewBox="0 0 ${w} ${h}" width="100%" style="max-width:${w}px;display:block" role="img" aria-label="Relación h/b ${fmt(rel,2)}">`;
+  s+=`<rect x="${x0}" y="14" width="${x1-x0}" height="8" rx="4" fill="var(--no-bg)"/>`;
+  s+=`<rect x="${X(1.1)}" y="14" width="${X(1.6)-X(1.1)}" height="8" fill="var(--ok-bg)" stroke="var(--ok)" stroke-width=".8"/>`;
+  s+=`<line x1="${X(1.3)}" x2="${X(1.3)}" y1="10" y2="26" stroke="var(--ok)" stroke-width="2"/>`;
+  [[1.1,"1.1"],[1.3,"1.3 óptimo"],[1.6,"1.6"]].forEach(([r,t])=>{s+=`<text x="${X(r)}" y="40" font-size="10" text-anchor="middle" fill="var(--muted)" font-family="var(--f-mono)">${t}</text>`});
+  const ok=rel>=1.1&&rel<=1.6;
+  s+=`<path d="M${X(rel)-6} 2 L${X(rel)+6} 2 L${X(rel)} 12 Z" fill="${ok?"var(--ok)":"var(--no)"}"/>`;
+  return s+`</svg>`;
+}
+// secciones plegables que recuerdan si están abiertas
+const OPEN={};
+const fold=(k,t,st,body)=>`<details class="fold" data-fold="${k}"${OPEN[k]?" open":""}><summary>${dot(st)}<span>${t}</span><span class="pill ${st}">${st==="ok"?"Cumple":"No cumple"}</span></summary><div class="fold-body">${body}</div></details>`;
+document.addEventListener("toggle",e=>{const d=e.target;if(d.dataset&&d.dataset.fold)OPEN[d.dataset.fold]=d.open},true);
+function viewViga(R){
+  const v=R.vg, V=P.viga;
+  return `<div class="grid2"><div>
+  <div class="card"><h2>Viga del nudo ${R.q.n.id}</h2><div class="fields">
+    ${fld("viga.dir","Dirección","",{options:[["X","X · luces L1, L2"],["Y","Y · luces L3, L4"]]})}
+    ${fld("viga.sismicidad","Sismicidad","",{options:[["ALTA","Alta (ρmax = 0.5ρb)"],["MEDIA","Otra (ρmax = 0.75ρb)"]]})}
+    ${fld("viga.rec","Recubrimiento","cm")}${fld("viga.Fm","Factor Fm","")}
+  </div>
+  ${(()=>{const o=secOptima(v), hR=Math.max(ceil5(v.hsug),ceil5(1.1*V.b));return `<div class="hdef">
+    <h3>1 · h sugerida</h3>
+    <div class="hrow"><span>Con b = ${V.b} cm: √(Mdis / 0.145 f'c b) + rec</span><b>${fmt(v.hsug,1)} cm</b></div>
+    <div class="hrow"><span>Mdis = ${fmt(v.Mdis)} t·m</span><button type="button" class="btn sm" data-vbh="${V.b},${hR}">Usar h = ${hR} cm</button></div>
+    ${o?`<div class="hrow"><span>Sección óptima (h/b ≈ 1.3, h ≥ h sugerida): <b>${o.b} × ${o.h}</b> · h/b ${fmt(o.rel,2)}</span><button type="button" class="btn sm" data-vbh="${o.b},${o.h}">Usar ${o.b} × ${o.h}</button></div>`:""}
+    <h3>2 · h definitiva</h3>
+    <div class="fields">${fld("viga.b","Base b","cm")}${fld("viga.h","Altura h definitiva","cm")}</div>
+    <div class="hrow"><span>h definitiva ≥ h sugerida</span>${pill(v.okH,v.okH?`${V.h} ≥ ${fmt(v.hsug,1)}`:`${V.h} < ${fmt(v.hsug,1)}`)}</div>
+    <h3>3 · Control h/b</h3>
+    <div class="hrow"><span>h/b = ${V.h} / ${V.b}</span><b>${fmt(v.rel,2)}</b>${pill(v.okRel,v.okRel?(Math.abs(v.rel-1.3)<=0.05?"Óptimo":"Dentro de 1.1–1.6"):(v.rel<1.1?"< 1.1: aumente h o baje b":"> 1.6: baje h o aumente b"))}</div>
+    ${relGauge(v.rel)}
+  </div>`})()}
+  <div class="fields">
+    ${fld("viga.fiSup","ø varilla superior","mm",DOPT)}${fld("viga.fiInf","ø varilla inferior","mm",DOPT)}
+    ${fld("viga.fiEst","ø estribo","mm",DOPT)}${fld("viga.ramas","Ramas de estribo","u")}
+  </div><p class="note">Columna de apoyo: ${P.col.a} cm (pestaña Columnas). Lv = ${fmt(v.Lv)} m, Lt = ${fmt(v.Lt)} m.</p>
+  <h3 style="margin-top:14px">Número de varillas</h3>
+  <div class="fields">
+    ${fld("viga.nCorrU",`Corridas superiores ø${V.fiSup}`,"u",{step:1,ph:`auto: ${v.nCorrAuto}`})}
+    ${fld("viga.nAdicU",`Refuerzo (bastones) ø${V.fiSup}`,"u",{step:1,ph:`auto: ${fmt(v.nAdicAuto,0)}`})}
+    ${fld("viga.nPosU",`Corridas inferiores ø${V.fiInf}`,"u",{step:1,ph:`auto: ${v.nPosAuto}`})}
+  </div>
+  <p class="note">Escriba cuántas varillas quiere. Si deja la casilla vacía, la app pone el número que sale del cálculo (el que aparece en gris).${[V.nCorrU,V.nAdicU,V.nPosU].some(x=>x!=null)?` <button type="button" class="btn ghost sm" data-vauto="1">Volver al cálculo automático</button>`:""}</p>
+  ${fold("sep",`Verificación de separación`,v.okSep&&v.okSepInf&&v.sP>=5?"ok":"no",`
+  <div class="hdef" style="margin-top:6px">
+    <div class="hrow"><span>Superiores ${v.nNeg} ø${V.fiSup} (una capa)</span>${pill(v.okSep,v.okSep?"Cumple":"No cumple")}</div>
+    <div class="hrow"><span class="muted">libre ${fmt(v.sep,2)} cm ≥ mín ${fmt(v.sepMin,2)} cm</span></div>
+    <div class="hrow"><span>Inferiores ${v.nPos} ø${V.fiInf} (una capa)</span>${pill(v.okSepInf,v.okSepInf?"Cumple":"No cumple")}</div>
+    <div class="hrow"><span class="muted">libre ${fmt(v.sepInf,2)} cm ≥ mín ${fmt(v.sepMinI,2)} cm</span></div>
+    <div class="hrow"><span>Estribos zona protegida @${v.sP}</span>${pill(v.sP<=v.sMaxP&&v.sP>=5,v.sP<5?"< 5 cm":"Cumple")}</div>
+    <div class="hrow"><span class="muted">≤ mín(d/4, 6db, 10) = ${fmt(v.sMaxP,0)} cm · por cortante ${fmt(v.sCalc,1)} cm</span></div>
+    <div class="hrow"><span>Estribos zona central @${v.sMaxC}</span>${pill(true,"Cumple")}</div>
+    <div class="hrow"><span class="muted">≤ mín(d/2, 8db, 15) = ${fmt(mn(v.d/2,8*V.fiSup/10,15),1)} cm</span></div>
+    <p class="note" style="margin:6px 0 0">Separación libre = (b − 2·rec − 2·øestribo − n·db) / (n − 1); mínima = máx(db, 2.54 cm).</p>
+  </div>`)}
+  ${!v.okSep||!v.okSepInf?`<p class="note"><span class="pill no">No entran en una capa</span> Baje el número de varillas, use un diámetro mayor, aumente b o coloque una segunda capa.</p>`:""}
+  <div class="mpr">
+    <h3 style="margin:14px 0 6px">Momentos probables (1.25 fy)</h3>
+    <div class="hrow"><span>Mpr(−) con As(−) = ${fmt(v.AsNeg)} cm²</span><b>${fmt(v.MprN)} t·m</b></div>
+    <div class="hrow"><span>Mpr(+) con As(+) = ${fmt(v.AsPos)} cm²</span><b>${fmt(v.MprP)} t·m</b></div>
+    <div class="hrow"><span>Vsis = (Mpr⁻ + Mpr⁺) / L = (${fmt(v.MprN)} + ${fmt(v.MprP)}) / ${fmt(v.Lcort)}</span><b>${fmt(v.Vum)} t</b></div>
+    <div class="hrow"><span>Ve = Vsis + Vgrav = ${fmt(v.Vum)} + ${fmt(v.Vug)}</span><b>${fmt(v.Vu)} t</b></div>
+    <p class="note" style="margin:4px 0 0">Mpr = 1.25 As fy (d − a/2), con a = 1.25 As fy / (0.85 f'c b).</p>
+  </div>
+  ${fold("asup",`Acero superior (−) · ${v.nCorr}ø${V.fiSup} + ${fmt(v.nAdic,0)}ø${V.fiSup}`,v.AsNeg>=v.As&&v.nCorr*A1(V.fiSup)>=v.Asmin?"ok":"no",T([
+    row("As mínimo",fmt(v.Asmin),"cm²","",false,"14·b·d/fy"),
+    row(`<span style="color:var(--rebar)">■</span> Corrido (mínimo)`,`${v.nCorr} ø${V.fiSup}`,`${fmt(v.nCorr*A1(V.fiSup))} cm²`,pill(v.nCorr*A1(V.fiSup)>=v.Asmin,v.nCorr*A1(V.fiSup)>=v.Asmin?"≥ mín":"< mín"),true),
+    row("As requerido",fmt(v.As),"cm²"),
+    row(`<span style="color:var(--adic)">■</span> Refuerzo adicional`,`${fmt(v.nAdic,0)} ø${V.fiSup}`,`${fmt(v.nAdic*A1(V.fiSup))} cm²`,"",true,"bastones en apoyos: mayor entre Ln/3 y el de Anclaje"),
+    row("Total colocado",fmt(v.AsNeg),"cm²",pill(v.AsNeg>=v.As))]))}
+  ${fold("ainf",`Acero inferior (+) · ${v.nPos}ø${V.fiInf}`,v.AsPos>=v.Asmin&&v.okPos?"ok":"no",T([
+    row("As requerido",fmt(v.AsPosReq),"cm²","",false,"0.68 · As(−)"),
+    row(`<span style="color:var(--rebar)">■</span> Corrido`,`${v.nPos} ø${V.fiInf}`,`${fmt(v.AsPos)} cm²`,"",true),
+    row("≥ As mínimo",fmt(v.Asmin),"cm²",pill(v.AsPos>=v.Asmin)),
+    row("≥ 50 % As(−) total en apoyo",`${fmt(100*v.relPos,0)} %`,"",pill(v.okPos,v.okPos?"Cumple":"No cumple"),false,`As(−) = corridas + bastones = ${fmt(v.AsNeg)} cm²`)]))}
+  </div>
+  </div><div class="res-grid">
+  <div class="card" style="grid-column:1/-1"><h2>Detalle de la viga</h2><div style="max-width:420px">${dwgVigaSec(v)}</div><h3>Elevación de la viga (hasta 3 tramos)</h3><div>${dwgVigaElev(v,R)}</div><p class="note">Muestra hasta tres tramos alrededor del nudo seleccionado, con continuidad sobre las columnas. Si el eje tiene más tramos, los puntos suspensivos indican que la viga continúa; elija otro nudo para ver los demás. Zonas protegidas (2h) sombreadas; primer estribo a 5 cm de la cara.</p></div>
+  ${(()=>{const D=dgVigaMV(v);return `<div class="card" style="grid-column:1/-1"><h2>Diagramas de la viga</h2><div style="display:grid;gap:14px"><div>${D.M}<p class="note">Azul: momento gravitacional de viga empotrada en ambos extremos, −wL²/12 en los apoyos y +wL²/24 al centro, con w = ${fmt(D.w,2)} t/m y L = ln = ${fmt(D.ln)} m. Naranja: diseño por capacidad, con los momentos probables Mpr en los extremos más la carga gravitacional del vano, en ambos sentidos del sismo.</p></div><div>${D.V}<p class="note">Cortante de diseño Ve = (Mpr⁻ + Mpr⁺)/L ± Vg. Zonas protegidas sombreadas.</p></div></div></div>`})()}
+  <div class="card"><h2>Flexión</h2>${T([
+    row("Me",fmt(v.Me),"t·m","",false,"Cu·Lt·(Lv − bcol)²/8"),row("Mdis",fmt(v.Mdis),"t·m","",true,"Me·0.65·0.85·Fm"),
+    row("h sugerida",fmt(v.hsug,1),"cm",pill(v.okH,v.okH?"h OK":"Aumente h"),true,"√(Mdis/0.145 f'c b) + rec"),
+    row("Relación h/b",fmt(v.rel),"",pill(v.okRel),false,"entre 1.1 y 1.6"),row("d",fmt(v.d,1),"cm"),
+    row("As requerido",fmt(v.As),"cm²"),row("As mín",fmt(v.Asmin),"cm²","",false,"14·b·d/fy"),
+    row("Varillas corridas",`${v.nCorr} ø${V.fiSup}`,""),row("Varillas adicionales",`${fmt(v.nAdic,0)} ø${V.fiSup}`,""),
+    row("As(−) colocado",fmt(v.AsNeg),"cm²","",true),row("Separación libre",fmt(v.sep),"cm",pill(v.okSep),false,`mín ${fmt(v.sepMin)} cm`),
+    row("Cuantía ρ(−)",fmt(v.cuantNeg,4),"",pill(v.okCuant),false,`ρmax ${fmt(v.pmax,4)}`),
+    row("As(+) colocado",`${v.nPos} ø${V.fiInf} = ${fmt(v.AsPos)}`,"cm²","",true,`requerido 0.68 · As(−) = ${fmt(v.AsPosReq)} cm²`),
+    row("As(+) / As(−)",`${fmt(v.AsPos)} / ${fmt(v.AsNeg)} = ${fmt(100*v.relPos,0)} %`,"",pill(v.okPos,v.okPos?"≥ 50 %":"< 50 %"),false,"NEC-SE-HM: As(+) ≥ 50 % As(−) en la cara del nudo"),
+    row("Momento resistente φMn",fmt(v.Mres),"t·m",pill(v.okMres))])}</div>
+  <div class="card"><h2>Cortante por capacidad</h2>${T([
+    row("Mpr(−)",fmt(v.MprN),"t·m","",false,"1.25 fy"),row("Mpr(+)",fmt(v.MprP),"t·m"),
+    row("Luz para cortante",fmt(v.Lcort),"m","",false,P.crit.luz==="nec"?"Ln = Lv − bcol":"Lv − bcol − 4h (plantilla)"),
+    row("Vu gravitacional",fmt(v.Vug),"t","",false,"(2Lv − Lt)·Lt·Cu/4"),row("Vu sísmico",fmt(v.Vum),"t","",false,"(Mpr⁻ + Mpr⁺)/L"),
+    row("Vu",fmt(v.Vu),"t","",true),row("Vc",fmt(v.Vc),"t",v.vcCero?'<span class="pill warn">Vc = 0</span>':"","",false),
+    row("Vs",fmt(v.Vs),"t",pill(v.okVs,v.okVs?"≤ 2.1√f'c bd":"Aumente sección")),
+    row("s calculada",fmt(v.sCalc,1),"cm","",false,`${V.ramas} ramas ø${V.fiEst}`),
+    row("s máx zona protegida",fmt(v.sMaxP,0),"cm","",false,"mín(d/4, 6db, 10)"),
+    row("Estribo zona protegida",`ø${V.fiEst} @ ${v.sP}`,"cm","",true,`longitud 2h = ${fmt(v.zProt,0)} cm`),
+    row("Estribo zona central",`ø${V.fiEst} @ ${v.sMaxC}`,"cm","",true,"mín(d/2, 8db, 15)"),
+    row("Estribos por vano (aprox.)",fmt(v.nEst,0),"u")])}</div>
+  <div class="card"><h2>Detalles sísmicos (lista de la plantilla)</h2><ul class="note" style="margin:0;padding-left:18px">
+    <li>As(+) ≥ 50 % As(−) en la cara del nudo</li><li>Primer estribo a ≤ 5 cm de la cara de la columna</li>
+    <li>Ganchos de estribo a 135°</li><li>Traslapes fuera de la zona protegida (2h)</li><li>Confinamiento en zona protegida</li></ul></div>
+  ${tablaVigasHTML(R)}
+  </div></div>`;
+}
+
+function viewColumna(R){
+  const c=R.cl, C=P.col, pz=R.pz;
+  return `<div class="grid2"><div>
+  <div class="card"><h2>Predimensionamiento</h2><div class="fields">
+    ${fld("col.Fm","Factor de mayoración Fm","")}${fld("col.k","Factor k de Ag","")}
+    ${fld("geo.grupo","Cambiar sección cada","pisos")}${fld("col.tiposMax","Tamaños de columna","máx.",{options:[["1","1 (todas iguales)"],["2","2 tamaños"],["3","3 tamaños"]]})}
+  </div><p class="note">Ag = k·Pu / (0.85 f'c + 0.012 fy). Pu = At · Cu · pisos sobre el nivel · Fm. Lado mínimo 30 cm, redondeado a 5 cm.</p></div>
+  <div class="card"><h2>Sección tipo a armar</h2><div class="fields">
+    ${fld("col.a","Ancho","cm")}${fld("col.p","Profundidad","cm")}
+    ${fld("col.varA","Varillas por cara (ancho)","u")}${fld("col.varP","Varillas por cara (prof.)","u")}
+    ${fld("col.fiEsq","ø esquinas","mm",DOPT)}${fld("col.fiLong","ø intermedias","mm",DOPT)}
+    ${fld("col.fiEst","ø estribo","mm",DOPT)}${fld("col.vinchas","Vinchas","u")}
+    ${fld("col.s","Separación estribos","cm")}${fld("col.rec","Recubrimiento","cm")}
+  </div></div>
+  </div><div class="res-grid">
+  <div class="card" style="grid-column:1/-1"><h2>Secciones por grupo de pisos</h2><div class="tbl"><table><thead><tr><th>Pisos</th><th>Interior cm</th><th>Medianera cm</th><th>Esquina cm</th></tr></thead><tbody>
+    ${pz.grupos.slice().reverse().map(g=>`<tr><td>${g.desde}–${g.hasta}</td>${["interior","medianero","esquina"].map(t=>`<td class="v">${g[t]} × ${g[t]}${g.sube[t]?` <span class="pill warn" title="Por cálculo bastaba ${g.req[t]} cm">1:6</span>`:""}${g.une&&g.une[t]&&!g.sube[t]?` <span class="pill ok" title="Por cálculo bastaba ${g.req[t]} cm">=</span>`:""}</td>`).join("")}</tr>`).join("")}
+  </tbody></table></div><p class="note"><b>Cambio de sección con pendiente 1:6:</b> las varillas longitudinales se doblan dentro del peralte de la viga (h = ${P.viga.h} cm) con pendiente máxima 1:6, así que cada lado puede bajar como máximo h/6 = ${fmt(P.viga.h/6,1)} cm y siempre menos de 7.5 cm (ACI 10.7.4.2: con 7.5 cm o más las varillas no se doblan y se colocan dowels traslapados). En los puntos de doblez van estribos que resistan 1.5 veces la componente horizontal de la barra inclinada, a no más de 15 cm del doblez. Por eso la sección baja como máximo ${pz.redMax} cm por cambio. Donde el cálculo permitía bajar más, la sección se mantiene más grande y se marca con <span class="pill warn">1:6</span>.</p><p class="note"><b>Pocos tamaños:</b> en cada grupo de pisos se usan como máximo ${P.col.tiposMax} tamaños de columna. Las columnas se agrupan por envolvente (manda la mayor); las que se agrandaron para igualar se marcan con <span class="pill ok">=</span>.</p><p class="note">At máxima por tipo: interior ${fmt(pz.AtT.interior)} m², medianera ${fmt(pz.AtT.medianero)} m², esquina ${fmt(pz.AtT.esquina)} m².</p>
+  ${(()=>{const G=pz.grupos;let best=null;for(let k=1;k<G.length;k++){const d=G[k-1].interior-G[k].interior;if(d>0&&(!best||d>best.d))best={d,a1:G[k-1].interior,a2:G[k].interior,piso:G[k].desde}}
+    return best?`<h3>Detalle del cambio de sección (columna interior, piso ${best.piso})</h3><div style="max-width:520px">${dwgCambioSec(best.a1,best.a2,P.viga.h,best.piso)}</div>`:""})()}
+  <details><summary class="note">Ver cálculo piso por piso</summary><div class="tbl"><table><thead><tr><th>Piso</th><th>Pisos sobre</th><th>Pu int. t</th><th>Ag int. cm²</th><th>Pu med. t</th><th>Ag med. cm²</th><th>Pu esq. t</th><th>Ag esq. cm²</th></tr></thead><tbody>
+    ${pz.filas.slice().reverse().map(f=>`<tr><td>${f.piso}</td><td class="v">${f.arriba}</td><td class="v">${fmt(f.interior.Pu,1)}</td><td class="v">${fmt(f.interior.Ag,0)}</td><td class="v">${fmt(f.medianero.Pu,1)}</td><td class="v">${fmt(f.medianero.Ag,0)}</td><td class="v">${fmt(f.esquina.Pu,1)}</td><td class="v">${fmt(f.esquina.Ag,0)}</td></tr>`).join("")}
+  </tbody></table></div></details></div>
+  <div class="card" style="grid-column:1/-1"><h2>Detalle de la columna</h2><div class="dwg-row"><div>${dwgColSec(c)}</div><div>${dwgColElev(c)}</div></div><p class="note">Zonas Lo sombreadas, viga de ${P.viga.h} cm arriba.</p></div>
+  <div class="card" style="grid-column:1/-1"><h2>Carga axial: Pu contra φPn</h2>${dgColPu(R)}</div>
+  <div class="card"><h2>Armado longitudinal</h2>${T([
+    row("Ag",fmt(c.Ag,0),"cm²"),row("Número de varillas",fmt(c.N,0),"u",`4 ø${C.fiEsq} + ${c.N-4} ø${C.fiLong}`),
+    row("As",fmt(c.As),"cm²","",true),row("Cuantía",fmt(c.cuant*100,2),"%",pill(c.okCuant),true,"entre 1 % y 3 %"),
+    row("Separación (ancho)",fmt(c.sepA),"cm",pill(c.okSepA),false,"< 15 cm"),row("Separación (prof.)",fmt(c.sepP),"cm",pill(c.okSepP)),
+    row("Po",fmt(c.Po,1),"t","",false,"0.85 f'c (Ag − As) + As fy"),row("0.8 Po",fmt(c.Pmax,1),"t"),
+    row("φPn máx = 0.65 · 0.8 Po",fmt(0.65*c.Pmax,1),"t",pill(0.65*c.Pmax>=R.PuSel,0.65*c.Pmax>=R.PuSel?"≥ Pu":"< Pu"),true,`Pu del nudo ${R.q.n.id} en la base = ${fmt(R.PuSel,1)} t`),
+    row("Mn columna",fmt(c.Mcol),"t·m","",false,"c = 0.003 d / 0.005")])}</div>
+  <div class="card"><h2>Confinamiento</h2>${T([
+    row("bc (núcleo)",fmt(c.bc,1),"cm"),row("Ach",fmt(c.Ach,0),"cm²"),
+    row("Ash₁",fmt(c.Ash1),"cm²","",false,"0.3 s bc f'c/fy (Ag/Ach − 1)"),row("Ash₂",fmt(c.Ash2),"cm²","",false,"0.09 s bc f'c/fy"),row("Ash₃",c.ash3Aplica?fmt(c.Ash3):"no aplica","cm²",c.ash3Rige?'<span class="pill warn">Rige</span>':"",false,`0.2 kf kn Pu/(fy Ach) s bc, si Pu > 0.3 Ag f'c; kf ${fmt(c.kf,2)}, kn ${fmt(c.kn,2)}`),
+    row("Ash en la otra dirección",fmt(c.AshP),"cm²","",false,"mismo cálculo con bc = p − 2 rec"),
+    row("Ash colocado",fmt(c.AshReal),"cm²",pill(c.okAsh),true,`2 ramas + ${C.vinchas} vinchas ø${C.fiEst}`),
+    row("Lo zona protegida",fmt(c.Lo,0),"cm","",true,P.crit.lo==="nec"?"máx(h, Ln/6, 45)":"máx(h, He/8, 45) plantilla"),
+    row("s máx confinada",fmt(c.sMaxC,0),"cm",pill(c.okS,c.okS?`s = ${C.s} OK`:`s = ${C.s} NO`),false,"mín(b/4, 6db menor, 10)"),
+    row("hx entre varillas apoyadas",fmt(c.hx,1),"cm",pill(c.okHx),false,`≤ ${c.hxLim} cm${c.hxLim===20?" (Pu > 0.3 Ag f'c)":""}`),
+    row("Varillas apoyadas",`${c.nl} de ${c.N}`,"",pill(c.okApoyo,c.okApoyo?"OK":"faltan vinchas"),false,c.ash3Aplica?"Pu > 0.3 Ag f'c: todas apoyadas":"una sí, una no (≤ 15 cm libre)"),
+    row("s máx zona central",fmt(c.sMaxCen,0),"cm","",false,"mín(6db menor, 15)"),
+    row("Estribos por piso",fmt(c.nEst,0),"u")])}</div>
+  <div class="card" style="grid-column:1/-1"><h2>Tabla tipo de la plantilla</h2><div class="tbl"><table><thead><tr><th>Tipo</th><th>Varillas por cara</th><th>ø esquina</th><th>ø intermedia</th><th>ø estribo</th><th>s</th><th>Vinchas</th></tr></thead><tbody>
+    <tr><td>C90</td><td class="v">7</td><td class="v">25</td><td class="v">20</td><td class="v">12</td><td class="v">10</td><td class="v">2</td></tr>
+    <tr><td>C80</td><td class="v">6</td><td class="v">25</td><td class="v">20</td><td class="v">12</td><td class="v">10</td><td class="v">1</td></tr>
+    <tr><td>C70</td><td class="v">5</td><td class="v">22</td><td class="v">20</td><td class="v">10</td><td class="v">10</td><td class="v">2</td></tr>
+    <tr><td>C60</td><td class="v">5</td><td class="v">20</td><td class="v">16</td><td class="v">10</td><td class="v">10</td><td class="v">2</td></tr>
+  </tbody></table></div></div>
+  </div></div>`;
+}
+
+function viewNudo(R){
+  const n=R.nd;
+  return `<div class="grid2"><div>
+  <div class="card"><h2>Nudo ${R.q.n.id}</h2>
+    <div class="sel-badge"><span class="pill warn">${R.q.n.tipo}</span><span class="muted">γ = ${n.gamma}</span></div>
+    <p class="note">Usa la viga de la pestaña Vigas (${P.viga.b} × ${P.viga.h}) y la sección tipo de columna (${P.col.a} × ${P.col.p}). El tipo de nudo sale de su posición en la malla.</p>
+    <div class="dwg-row">${dwgNudo(R)}${dgNudoF(R.nd)}</div>
+    <div class="fields" style="margin-top:10px">${fld("crit.ncol","Columnas que llegan al nudo","",{options:[["1","1 (plantilla)"],["2","2 (columna superior e inferior)"]],wide:true})}
+    ${fld("nudo.gamma","γ manual (0 = según posición)","")}</div>
+  </div></div><div class="res-grid">
+  <div class="card"><h2>Columna fuerte – viga débil</h2>${T([
+    row("ΣMcol",fmt(n.sMcol),"t·m","",false,n.aci?`Mn con Pu: abajo ${fmt(n.MnAbajo)} (Pu ${fmt(n.Pu,0)} t)${P.geo.pisos>1?` + arriba ${fmt(n.MnArriba)}`:""}`:`${n.ncol} × Mn balanceado (plantilla)`),row("ΣMvig",fmt(n.sMvig),"t·m","",false,n.aci?(n.nb>=2?"Mn(−) + Mn(+) con fy":"una sola viga: Mn(−) con fy"):(n.nb>=2?"Mpr(−) + Mpr(+) (plantilla)":"una sola viga: Mpr(−)")),
+    row("ΣMcol / ΣMvig",fmt(n.rel,3),"",pill(n.okFuerte,n.okFuerte?"OK":"NO, < 1.2"),true,"≥ 1.2")])}</div>
+  <div class="card"><h2>Cortante en el nudo</h2>${T([
+    row("T1 = 1.25 As(−) fy",fmt(n.T1),"t"),row("T2 = 1.25 As(+) fy",fmt(n.T2),"t","",false,n.nb>=2?"":"nudo de borde: una sola viga"),row("V columna",fmt(n.Vcol),"t","",false,"ΣMpr/He"),
+    row("Vj",fmt(n.Vj),"t","",true),row("Aj",fmt(n.Aj,0),"cm²","",false,"(bviga + bcol)/2 · hcol"),
+    row("Vn = 0.85 γ √f'c Aj",fmt(n.Vn),"t",pill(n.okVj),true),
+    row("Confinamiento por vigas",n.confina?"b ≥ 0.75 bcol":"b < 0.75 bcol","",n.confina?pill(true,"Mantenga γ"):'<span class="pill warn">Baje γ</span>')])}</div>
+  <div class="card"><h2>Geometría y anclaje</h2>${T([
+    row("h viga vs h columna",`${P.viga.h} / ${P.col.p}`,"cm",pill(n.okVt)),
+    row("Adherencia: hcol ≥ 20 db",`${P.col.p} / ${fmt(n.adh,0)}`,"cm",pill(n.okAdh))])}</div>
+  </div></div>`;
+}
+
+function spectrumSVG(s){
+  const W=600,H=260,pl=48,pr=14,pt=14,pb=36, Tm=4;
+  const ymax=Math.ceil(s.Sa(0)*10+1)/10;
+  const X=(t)=>pl+t/Tm*(W-pl-pr), Y=(v)=>pt+(1-v/ymax)*(H-pt-pb);
+  let pts=[];for(let t=0;t<=Tm+1e-9;t+=0.02)pts.push(`${X(t).toFixed(1)},${Y(s.Sa(t)).toFixed(1)}`);
+  let g=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Espectro elástico NEC">`;
+  for(let v=0;v<=ymax+1e-9;v+=0.2){g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--soft)"/><text x="${pl-6}" y="${Y(v)+4}" text-anchor="end" font-size="10" fill="var(--muted)" font-family="var(--f-mono)">${v.toFixed(1)}</text>`}
+  for(let t=0;t<=Tm;t+=0.5){g+=`<text x="${X(t)}" y="${H-pb+16}" text-anchor="middle" font-size="10" fill="var(--muted)" font-family="var(--f-mono)">${t.toFixed(1)}</text>`}
+  g+=`<text x="${W-pr}" y="${H-4}" text-anchor="end" font-size="10" fill="var(--muted)">T (s)</text><text x="${pl}" y="${pt-2}" font-size="10" fill="var(--muted)">Sa (g)</text>`;
+  g+=`<polygon points="${X(0)},${Y(0)} ${pts.join(" ")} ${X(Tm)},${Y(0)}" fill="var(--accent-soft)"/><polyline points="${pts.join(" ")}" fill="none" stroke="var(--accent)" stroke-width="2"/>`;
+  const red=P.sis.I/P.sis.R/P.sis.fp/P.sis.fe; let prr=[];for(let t=0;t<=Tm+1e-9;t+=0.02)prr.push(`${X(t).toFixed(1)},${Y(s.Sa(t)*red).toFixed(1)}`);
+  g+=`<polyline points="${prr.join(" ")}" fill="none" stroke="var(--ok)" stroke-width="2" stroke-dasharray="6 3"/>`;
+  const mark=(T,lab,col,dy)=>T>0&&T<=Tm?`<line x1="${X(T)}" x2="${X(T)}" y1="${pt}" y2="${Y(0)}" stroke="${col}" stroke-dasharray="2 3"/>`+tx(X(T)+3,pt+10+dy,lab,{a:"start",c:col,fs:9}):"";
+  g+=mark(s.Ta,`Ta ${s.Ta.toFixed(2)}`,"var(--muted)",0)+mark(1.3*s.Ta,`1.3Ta ${(1.3*s.Ta).toFixed(2)}`,"var(--muted)",12)+mark(P.sis.Tan,`T hoja ${(+P.sis.Tan).toFixed(2)}`,"var(--warn)",24)+mark(P.sis.Tmodal,`T modal ${(+P.sis.Tmodal).toFixed(2)}`,"var(--no)",36);
+  g+=`<line x1="${X(s.T)}" x2="${X(s.T)}" y1="${Y(0)}" y2="${Y(s.SaT)}" stroke="var(--rebar)" stroke-dasharray="4 3"/><circle cx="${X(s.T)}" cy="${Y(s.SaT)}" r="4.5" fill="var(--rebar)"/><text x="${X(s.T)+8}" y="${Y(s.SaT)-8}" font-size="11" fill="var(--rebar)" font-family="var(--f-mono)">T=${s.T.toFixed(2)} · Sa=${s.SaT.toFixed(3)}</text>`;
+  g+=`<line x1="${X(s.Tc)}" x2="${X(s.Tc)}" y1="${Y(0)}" y2="${Y(s.Sa(0))}" stroke="var(--muted)" stroke-dasharray="2 3"/><text x="${X(s.Tc)+4}" y="${Y(0)-6}" font-size="10" fill="var(--muted)" font-family="var(--f-mono)">Tc=${s.Tc.toFixed(3)}</text>`;
+  return g+`</svg>`;
+}
+
+function viewSismo(R){
+  const s=R.sm, S=P.sis;
+  return `<div class="grid2"><div>
+  <div class="card"><h2>Sitio y estructura</h2><div class="fields">
+    ${fld("sis.zona","Zona sísmica","",{options:Object.keys(ZONAS).map(k=>[k,`${k} · Z = ${ZONAS[k]}`])})}
+    ${fld("sis.suelo","Tipo de suelo","",{options:["A","B","C","D","E"].map(k=>[k,k])})}
+    ${fld("sis.region","Región","",{options:[["costa","Costa (η 1.80)"],["sierra","Sierra, Esmeraldas, Galápagos (η 2.48)"],["oriente","Oriente (η 2.60)"]],wide:true})}
+    ${fld("sis.I","Importancia I","",{options:[["1","1.0 · Otras estructuras"],["1.3","1.3 · Ocupación especial"],["1.5","1.5 · Esenciales"]],wide:true})}
+    ${fld("sis.R","R","")}${fld("sis.fp","φP","")}${fld("sis.fe","φE","")}
+    ${fld("sis.sistema","Sistema (Ct, α)","",{options:Object.entries(SISTEMAS).map(([k,o])=>[k,o.t]),wide:true})}
+    ${fld("sis.Ct","Ct","")}${fld("sis.alfa","α","")}
+    ${fld("sis.Tan","T analítico (ETABS)","s")}${fld("sis.Tmodal","T modo 1 (ETABS)","s")}${fld("sis.Vdin","V dinámico (ETABS)","t")}
+    ${fld("sis.hn","hn manual (0 = pisos·He)","m")}${fld("sis.Aover","Área construida manual (0 = malla)","m²")}
+    ${fld("sis.Adens","Área para densidad (0 = construida)","m²")}${fld("sis.AcolD","Área columnas densidad (0 = app)","m²")}${fld("sis.AcolT","Área columnas cortante (0 = app)","m²")}
+  </div></div>
+  <div class="card"><h2>Peso sísmico</h2><div class="fields">
+    ${fld("sis.metodoW","Método","",{options:[["plantilla","Plantilla: A · Cm · factor"],["elementos","Con elementos predimensionados"]],wide:true})}
+    ${fld("sis.fW","Factor de peso (plantilla)","")}${fld("sis.pCv","% de Cv en el peso","%")}
+  </div></div>
+  <div class="card"><h2>Resultados de ETABS</h2><div class="fields">
+    ${fld("sis.dx","Deriva elástica X","Δe")}${fld("sis.dy","Deriva elástica Y","Δe")}
+    ${fld("sis.masaX","Masa modal acumulada X","%")}${fld("sis.masaY","Masa modal acumulada Y","%")}
+  </div></div>
+  </div><div class="res-grid">
+  <div class="card spec" style="grid-column:1/-1"><h2>Espectro de diseño</h2>${spectrumSVG(s)}<div class="legend"><span><i style="background:var(--accent)"></i>Elástico Sa</span><span><i style="background:var(--ok)"></i>Inelástico I·Sa/(R φP φE)</span><span><i style="background:var(--rebar)"></i>T de diseño</span></div></div>
+  <div class="card"><h2>Coeficiente sísmico</h2>${T([
+    row("Z · η",`${s.Z} · ${s.eta}`,""),row("Fa · Fd · Fs",`${s.Fa} · ${s.Fd} · ${s.Fs}`,""),row("r",s.r,""),
+    row("Tc",fmt(s.Tc,3),"s","",false,"0.55 Fs Fd / Fa"),row("hn",fmt(s.hn),"m"),row("Ta",fmt(s.Ta,3),"s","",false,"Ct · hn^α"),
+    row("T de diseño",fmt(s.T,3),"s","",true,s.Tnota),row("Sa(T)",fmt(s.SaT,4),"g","",false,s.Tsa!==s.T?`tabla cada 0.1 s → T = ${fmt(s.Tsa,1)}`:""),
+    row("Cs = I Sa / (R φP φE)",fmt(s.Cs,4),"","",true),row("k",fmt(s.k,3),"")])}</div>
+  <div class="card"><h2>Cortante basal</h2>${T([
+    row("Área construida",fmt(s.Atot,0),"m²"),row("W plantilla",fmt(s.Wpl,0),"t","",false,`A · Cm · ${S.fW}`),
+    row("W con elementos",fmt(s.Wel,0),"t","",false,`losa + vigas (${fmt(s.Lvig,0)} m) + columnas`),
+    row("W usado",fmt(s.W,0),"t","",true),row("V estático",fmt(s.V,1),"t","",true),
+    row("V dinámico ETABS",fmt(S.Vdin,0),"t",s.corrDin==null?"":(s.corrDin===1?pill(true,"≥ V estático"):`<span class="pill warn">Escalar × ${fmt(s.corrDin,3)}</span>`))])}</div>
+  <div class="card"><h2>Chequeos globales</h2>${T([
+    row("Densidad de columnas",fmt(s.dens*100,3),"%",pill(s.densTxt==="OK",s.densTxt),false,"0.15 % – 0.30 % de A construida"),
+    row("Esfuerzo cortante en columnas",fmt(s.tau,2),"kg/cm²",pill(s.okTau),false,`V ${fmt(s.Vt,0)} t / ${fmt(s.AcolT,2)} m² ≤ 0.53√f'c = ${fmt(s.tauMax,2)}`),
+    row("Deriva inelástica X",fmt(s.dix,4),"",pill(s.okDx),false,`0.75 R Δe ≤ ${s.dLim}`),row("Deriva inelástica Y",fmt(s.diy,4),"",pill(s.okDy)),
+    row("Masa modal X",fmt(S.masaX,1),"%",pill(s.okMx),false,"≥ 90 %"),row("Masa modal Y",fmt(S.masaY,1),"%",pill(s.okMy))])}</div>
+  <div class="card"><h2>Distribución en altura</h2><div class="tbl"><table><thead><tr><th>Piso</th><th>h m</th><th>W t</th><th>Fx t</th><th>V piso t</th></tr></thead><tbody>
+    ${s.dist.slice().reverse().map(d=>`<tr><td>${d.f}</td><td class="v">${fmt(d.h,1)}</td><td class="v">${fmt(d.w,0)}</td><td class="v">${fmt(d.Fx,1)}</td><td class="v">${fmt(d.Vx,1)}</td></tr>`).join("")}
+  </tbody></table></div></div>
+  </div></div>`;
+}
+
+function viewSotano(R){
+  return `<div class="grid2"><div>
+  <div class="card"><h2>Muro de sótano</h2><div class="fields">
+    ${fld("muro.n","Número de niveles","u")}${fld("muro.H","Altura por nivel","m")}
+    ${fld("muro.g","Peso del suelo γ","t/m³")}${fld("muro.ka","Coeficiente activo ka","")}
+    ${fld("muro.rec","Recubrimiento","cm")}${fld("muro.fis","ø por nivel","mm",{text:true})}
+  </div><p class="note">Empuje activo acumulado, mayorado por 1.33. Mu = w·H²/10. Espesor mínimo 20 cm, As mín = 0.0018·b·t.</p></div>
+  <div class="card"><h2>Espesores y empuje</h2>${dwgMuro(R.mu)}</div>
+  </div><div class="card"><h2>Resultados por nivel</h2><div class="tbl"><table><thead><tr><th>Nivel</th><th>Prof. m</th><th>P sup t/m²</th><th>P inf t/m²</th><th>Mu t·m</th><th>Espesor cm</th><th>As cm²</th><th>Armado</th><th></th></tr></thead><tbody>
+    ${R.mu.map(r=>`<tr><td>${r.nivel}</td><td class="v">${fmt(r.Htop,1)}–${fmt(r.Hb,1)}</td><td class="v">${fmt(r.P1)}</td><td class="v">${fmt(r.P2)}</td><td class="v">${fmt(r.Mu)}</td><td class="v">${fmt(r.esp,1)}</td><td class="v">${fmt(r.As)}</td><td class="v">ø${r.fi} @ ${fmt(r.sep,1)}</td><td>${pill(r.ok)}</td></tr>`).join("")}
+  </tbody></table></div><p class="note">Separación máxima: mín(3t, 45 cm).</p></div></div>`;
+}
+
+function viewTorsion(R){
+  const t=R.tr, T_=P.tors;
+  return `<div class="grid2"><div>
+  <div class="card"><h2>Viga con volado</h2><div class="fields">
+    ${fld("tors.L","Luz de la viga","m")}${fld("tors.vol","Longitud del volado","m")}
+    ${fld("tors.hl","Espesor de losa","m")}${fld("tors.Cv","Carga viva","t/m²")}
+    ${fld("tors.b","b","cm")}${fld("tors.h","h","cm")}${fld("tors.rec","Recubrimiento","cm")}
+    ${fld("tors.fi","ø flexión","mm",DOPT)}${fld("tors.fiEst","ø estribo","mm",DOPT)}${fld("tors.fiLong","ø long. torsión","mm",DOPT)}
+  </div></div></div><div class="res-grid">
+  <div class="card"><h2>Flexión</h2>${T([
+    row("Cu",fmt(t.Cu),"t/m","",false,"1.2 (pp viga + pp losa) + 1.6 Cv"),row("Mu",fmt(t.Mu),"t·m","",false,"Cu L²/10"),
+    row("h mínima",fmt(t.hmin,1),"cm",pill(t.okH)),row("As",fmt(t.As),"cm²","",true,"30 Mu / d"),row("Varillas",`${t.nAs} ø${T_.fi}`,"")])}</div>
+  <div class="card"><h2>Torsión</h2>${T([
+    row("Tu",fmt(t.Mt),"t·m","",true,"Cu · volado / 2"),row("Ala efectiva",`${fmt(t.c1,0)} < ${fmt(t.c1lim,0)}`,"cm",pill(t.okDim)),
+    row("Umbral de torsión",fmt(t.Tumbral),"t·m",t.chequea?'<span class="pill warn">Diseñar a torsión</span>':pill(true,"No requiere"),false,"0.75·0.27√f'c Acp²/Pcp"),
+    row("Esfuerzo combinado",`${fmt(t.f1,1)} / ${fmt(t.f2,1)}`,"kg/cm²",pill(t.okSec)),
+    row("At/s",fmt(t.Ats,4),"cm²/cm"),row("Av/s",fmt(t.Avsd,4),"cm²/cm"),
+    row("Estribo",`ø${T_.fiEst} @ ${fmt(Math.floor(t.s),0)}`,"cm","",true,`s = Ab/(At/s + Av/2s) = ${fmt(t.sCalc,1)}, s máx ${fmt(t.sMax,1)}`),
+    row("Acero longitudinal Al",`${fmt(t.Al)} → ${t.nAl} ø${T_.fiLong}`,"cm²","",true)])}</div>
+  </div></div>`;
+}
+
+function viewCriterios(){
+  const items=[
+    ["crit.luz","Luz para el cortante sísmico de la viga","La plantilla usa Lv − bcol − 4h. La NEC usa la luz libre Ln = Lv − bcol.",[["plantilla","Plantilla"],["nec","Luz libre Ln"]]],
+    ["crit.vc","Vc en la zona protegida de la viga","La NEC/ACI piden Vc = 0 cuando el cortante sísmico es ≥ 50 % del total.",[["plantilla","Plantilla (con Vc)"],["nec","Vc = 0 si aplica"]]],
+    ["crit.lo","Longitud Lo de confinamiento de columna","La plantilla usa He/8. La NEC-SE-HM pide Ln/6.",[["plantilla","Plantilla (He/8)"],["nec","NEC (Ln/6)"]]],
+    ["crit.mcol","Mn de columna en ΣMcol","ACI 18.7.3.2: suma de Mn de las columnas de arriba y de abajo, cada una con su Pu, contra 1.2 veces la suma de Mn de las vigas (con fy). La plantilla usa el Mn balanceado, que es el mayor posible y sobrestima la columna, contra Mpr de las vigas.",[["aci","ACI completo"],["plantilla","Plantilla (Mn balanceado vs Mpr)"]]],
+    ["crit.ncol","Columnas en ΣMcol","Solo con el criterio de la plantilla. La plantilla suma una sola columna; en un nudo intermedio llegan dos.",[["1","1 (plantilla)"],["2","2"]]],
+    ["crit.pesoLosa","Peso de la losa","La plantilla toma el peso del módulo de 1.02 × 1.02 m como si fuera 1 m² y el bloque como 0.75 t/m³ × hb.",[["nec","Por m²: loseta + nervios + alivianamiento"],["plantilla","Plantilla"]]],
+    ["crit.tsis","Periodo analítico de ETABS","La NEC limita el T analítico a 1.3 veces el Ta del método 1.",[["nec","Limitar a 1.3 Ta"],["plantilla","Sin límite"]]],
+    ["crit.qcap","Carga del cortante por capacidad","La plantilla usa Cu = 1.2 Cm + 1.6 Cv. La NEC/ACI usan (1.2 + 0.2 SDS)·D + 1.0·L con SDS = η·Z·Fa.",[["plantilla","Plantilla (1.2D + 1.6L)"],["nec","NEC (1.2 + 0.2 SDS)D + L"]]],
+    ["crit.sa","Lectura de Sa en el espectro","La plantilla busca Sa en una tabla cada 0.1 s (BUSCARV aproximado). La app puede calcularlo exacto.",[["nec","Sa exacto"],["plantilla","Tabla cada 0.1 s (plantilla)"]]]];
+  return `<div class="card"><h2>Criterios a confirmar</h2><p class="note" style="margin-bottom:12px">Por defecto la app reproduce tu plantilla. Cambia cada criterio cuando lo confirmes.</p><div class="crit">
+  ${items.map(([k,t,d,o])=>`<div class="row"><p><b>${t}</b><small>${d}</small></p>${fld(k,"","",{options:o})}</div>`).join("")}
+  </div></div>`;
+}
+
+function allChecks(R){
+  const v=R.vg,c=R.cl,n=R.nd,s=R.sm,l=R.ls;
+  return [["Losa: luz permitida",l.okL],["Viga: h ≥ h sugerida",v.okH],["Viga: relación h/b",v.okRel],["Viga: cuantía",v.okCuant],["Viga: As(+) ≥ 50% As(−)",v.okPos],["Viga: φMn ≥ Mdis",v.okMres],["Viga: Vs máx",v.okVs],
+    ["Columna: cuantía",c.okCuant],["Columna: separación de varillas",c.okSepA&&c.okSepP],["Columna: Ash",c.okAsh],["Columna: s confinada",c.okS],
+    ["Nudo: columna fuerte–viga débil",n.okFuerte],["Nudo: cortante",n.okVj],["Nudo: adherencia",n.okAdh],
+    ["Sísmico: densidad de columnas",s.densTxt==="OK"],["Sísmico: cortante en columnas",s.okTau],["Sísmico: derivas",s.okDx&&s.okDy],["Sísmico: masa modal",s.okMx&&s.okMy],
+    ["Sótano: separación",R.mu.every(r=>r.ok)]];
+}
+
+function modelo(R){
+  const {m,pz,vg}=R;
+  return {version:1,generado:new Date().toISOString(),entrada:P,
+    malla:{ejesX:m.xs.map((x,i)=>({eje:String(i+1),x})),ejesY:m.ys.map((y,j)=>({eje:LET[j],y})),pisos:P.geo.pisos,He:P.geo.He},
+    columnas:m.nodos.map(nd=>({id:nd.id,x:nd.x,y:nd.y,tipo:nd.tipo,At:+nd.At.toFixed(3),secciones:pz.grupos.map(g=>({pisos:[g.desde,g.hasta],b:g[nd.tipo],h:g[nd.tipo]}))})),
+    vigas:R.todos.vigas.map(b=>({id:b.id,tipo:b.tipo,dir:b.dir,eje:b.eje,desde:b.ni,hasta:b.nj,L:b.L,Lt:+b.v.Lt.toFixed(3),b:P.viga.b,h:P.viga.h,hSugerida:+b.v.hsug.toFixed(1),sup:{corridas:`${b.v.nCorr}ø${P.viga.fiSup}`,bastones:`${b.v.nAdic}ø${P.viga.fiSup}`},inf:`${b.v.nPos}ø${P.viga.fiInf}`,estribos:{protegida:`ø${P.viga.fiEst}@${b.v.sP}`,central:`ø${P.viga.fiEst}@${b.v.sMaxC}`},Ve:+b.v.Vu.toFixed(2),anclaje:{ldSup:Math.ceil(b.an.sup.ld),ldInf:Math.ceil(b.an.inf.ld),ldh:Math.ceil(b.an.ldh),traslapeSup:Math.ceil(b.an.trSup),traslapeInf:Math.ceil(b.an.trInf),baston:b.an.Lbaston},estado:b.s})),
+    tiposViga:R.todos.tiposV.map(t=>({id:t.id,vigas:t.vigas.map(b=>b.id)})),
+    tiposColumna:R.todos.tiposC.map(t=>({id:t.id,b:t.lado,h:t.lado,columnas:t.nudos.map(d=>d.id)})),
+    losa:{tipo:"nervada",H:R.ls.H,tc:P.losa.tc,nervio:P.losa.bn,bloque:P.losa.bb,rompeInercia:{n:+P.losa.nRompe||0,b:P.losa.bRompe,h:R.ls.H,luzCalculo:R.ls.Lef}},
+    vigaTipo:{b:P.viga.b,h:P.viga.h,sup:`${vg.nNeg}ø${P.viga.fiSup}`,inf:`${vg.nPos}ø${P.viga.fiInf}`,estriboProtegida:`ø${P.viga.fiEst}@${vg.sP}`,estriboCentral:`ø${P.viga.fiEst}@${vg.sMaxC}`,zonaProtegida:vg.zProt},
+    murosSotano:R.mu.map(r=>({nivel:r.nivel,espesor:+r.esp.toFixed(1),armado:`ø${r.fi}@${r.sep.toFixed(1)}`})),
+    sismo:{Cs:+R.sm.Cs.toFixed(4),V:+R.sm.V.toFixed(1),T:+R.sm.T.toFixed(3),k:+R.sm.k.toFixed(3)}};
+}
+
+function viewResumen(R){
+  const ch=allChecks(R), nNo=ch.filter(x=>!x[1]).length;
+  return `<div class="res-grid">
+  ${vistazo(R,estados(R))}
+  ${checklistHTML(R)}
+  <div class="card"><h2>Estado</h2><p>${nNo===0?pill(true,"Todo cumple"):`<span class="pill no">${nNo} chequeos no cumplen</span>`}</p>
+    <div class="tbl"><table><tbody>${ch.map(([t,o])=>`<tr><td>${t}</td><td>${pill(o)}</td></tr>`).join("")}</tbody></table></div></div>
+  <div class="card"><h2>Secciones predimensionadas</h2>${T([
+    row("Losa nervada",`H = ${R.ls.H} cm`,"",`tc ${P.losa.tc}, nervio ${P.losa.bn}`),
+    row("Viga tipo",`${P.viga.b} × ${P.viga.h}`,"cm",`sug. ${fmt(R.vg.hsug,1)}`),
+    row("Armado viga",`${R.vg.nNeg}ø${P.viga.fiSup} / ${R.vg.nPos}ø${P.viga.fiInf}`,""),
+    row("Estribos viga",`ø${P.viga.fiEst} @ ${R.vg.sP} / @ ${R.vg.sMaxC}`,"cm"),
+    ...R.pz.grupos.slice().reverse().map(g=>row(`Columnas pisos ${g.desde}–${g.hasta}`,`${g.interior} / ${g.medianero} / ${g.esquina}`,"cm","int / med / esq")),
+    row("Muro de sótano",R.mu.map(r=>fmt(r.esp,0)).join(" / "),"cm","por nivel"),
+    row("Cortante basal",fmt(R.sm.V,0),"t",`Cs ${fmt(R.sm.Cs,4)}`)])}</div>
+  <div class="card" style="grid-column:1/-1"><h2>Modelo para las siguientes etapas</h2>
+    <p class="note">Este JSON guarda la malla, cada columna con sus secciones por grupo de pisos, cada viga y los datos de entrada. Es la base para dibujar por etapas. Puedes copiarlo y pegarlo de vuelta para recuperar un proyecto.</p>
+    <div class="toolbar"><button class="btn" id="b-copy">Copiar JSON</button><button class="btn ghost" id="b-import">Cargar JSON pegado</button><button class="btn ghost" id="b-excel">Cargar ejemplo del Excel</button><button class="btn ghost" id="b-reset">Volver al ejemplo</button><span class="note" id="msg"></span></div>
+    <textarea id="json" spellcheck="false" aria-label="Modelo en JSON">${esc(JSON.stringify(modelo(R),null,2))}</textarea></div>
+  </div>`;
+}
+
+/* ---------- Estados (semáforo) y asistente ---------- */
+const PASOS=["datos","losa","viga","columna","nudo","anclaje","sismo"];
+function estados(R){
+  const v=R.vg,c=R.cl,n=R.nd,s=R.sm,l=R.ls,t=R.tr, phiPn=0.65*c.Pmax, corrOk=v.nCorr*A1(P.viga.fiSup)>=v.Asmin;
+  const E=(no,warn,txt)=>({s:no.length?"no":(warn.length?"warn":"ok"),no,warn,txt});
+  const f=(arr)=>arr.filter(x=>x[0]).map(x=>x[1]);
+  return {
+    datos:E([],f([[R.m.lx.length<1||R.m.ly.length<1,"Malla incompleta"]]),`${R.m.nodos.length} nudos · ${fmt(R.m.Aplanta,0)} m²`),
+    losa:E([],f([[!l.okL,l.nR?"Luz mayor que la permitida":"Luz mayor que la permitida: agregue viga rompe inercia"],[!l.okI,l.nR?"Inercia insuficiente aun con rompe inercia":"Inercia insuficiente: agregue viga rompe inercia"]]),`H ${l.H} cm${l.nR?` · ${l.nR} rompe inercia`:""} · Cm ${fmt(l.CmCalc,3)} t/m²`),
+    viga:E(f([[!v.okH,"h menor que la sugerida"],[!v.okRel,"Relación h/b fuera de 1.1–1.6"],[!v.okCuant,"Cuantía mayor que ρmax"],[!v.okPos,`As(+) es ${fmt(100*v.relPos,0)} % de As(−), menos del 50 %`],[!v.okMres,"φMn < Mdis"],[!v.okVs,"Vs mayor que el máximo"],[!corrOk,"Acero corrido menor que el mínimo"],[!v.okSep,"Varillas superiores muy juntas"],[!v.okSepInf,"Varillas inferiores muy juntas"]]),
+      f([[v.okH&&P.viga.h<1.05*v.hsug,"h muy justa"],[R.todos.vigas.some(b=>b.s==="no"),`${R.todos.vigas.filter(b=>b.s==="no").length} de ${R.todos.vigas.length} vigas de la malla no cumplen`]]),`${P.viga.b}×${P.viga.h} · ${R.todos.vigas.length} vigas · ${R.todos.tiposV.length} tipos`),
+    columna:E(f([[!c.okCuant,"Cuantía fuera de 1–3 %"],[!(c.okSepA&&c.okSepP),"Separación de varillas > 15 cm"],[!c.okAsh,"Ash insuficiente"],[!c.okS,"Separación de estribos mayor que la máxima"],[c.ash3Rige&&!c.okAsh,"Rige Ash₃ por carga axial alta"],[phiPn<R.PuSel,"φPn de la sección tipo < Pu"]]),
+      f([[phiPn>=R.PuSel&&R.PuSel>0.9*phiPn,"Carga axial al límite"],[R.todos.nudos.some(d=>d.Pu>d.phiPn),`${R.todos.nudos.filter(d=>d.Pu>d.phiPn).length} columnas con Pu > φPn`]]),`${R.todos.tiposC.length} tipos: ${R.todos.tiposC.map(t=>t.id+" "+t.lado).join(" · ")}`),
+    nudo:E(f([[!n.okFuerte,"Columna fuerte–viga débil < 1.2"],[!n.okVj,"Cortante en el nudo"],[!n.okAdh,"Adherencia hcol < 20 db"],[!n.okVt,"Viga más alta que la columna"]]),
+      f([[!n.confina,"La viga no confina el nudo"],[n.okFuerte&&n.rel<1.4,"Relación ΣM al límite"],[R.todos.nudos.some(d=>d.s==="no"),`${R.todos.nudos.filter(d=>d.s==="no").length} de ${R.todos.nudos.length} nudos no cumplen`]]),`ΣMcol/ΣMvig ${fmt(n.rel,2)}`),
+    anclaje:E(f([[!R.an.okLdh,"El gancho no cabe en la columna"],[!R.an.okAdh,"hcol < 20 db (nudo interior)"]]),[],`l_d ${fmt(R.an.sup.ld,1)} · l_dh ${fmt(R.an.ldh,1)} · traslape ${fmt(R.an.trSup,1)} cm`),
+    sismo:E(f([[s.densTxt!=="OK","Densidad de columnas "+s.densTxt.toLowerCase()],[!s.okTau,"Cortante en columnas"],[!(s.okDx&&s.okDy),`Derivas > ${100*s.dLim} %`],[!(s.okMx&&s.okMy),"Masa modal < 90 %"],...R.ed.filter(e=>e.ok===false&&!/Deriva|Masa modal|dinámico/.test(e.t)).map(e=>[true,e.t])]),
+      f([[s.corrDin!=null&&s.corrDin>1,"Escalar el cortante dinámico"]]),`V ${fmt(s.V,0)} t · Cs ${fmt(s.Cs,3)}`),
+    sotano:E(f([[!R.mu.every(r=>r.ok),"Separación de varillas"]]),[],R.mu.map(r=>fmt(r.esp,0)).join("/")+" cm"),
+    torsion:E(f([[!t.okH,"h insuficiente"],[!t.okDim,"Dimensiones"],[!t.okSec,"Sección por cortante + torsión"],[!t.okVs,"Vs máximo"]]),[],`${P.tors.b}×${P.tors.h}`),
+  };
+}
+const SEM={ok:"Cumple",warn:"Revisar",no:"No cumple"};
+const dot=(s)=>`<i class="dot ${s}" aria-label="${SEM[s]}"></i>`;
+
+function pasosBar(R,ES){
+  const ix=PASOS.indexOf(TAB);
+  if(ix<0)return "";
+  const segs=PASOS.map((k,i)=>`<button class="seg ${ES[k].s} ${i===ix?"cur":""}" data-tab="${k}" title="${TABS.find(t=>t[0]===k)[1]}: ${SEM[ES[k].s]}"><span>${i+1}</span>${TABS.find(t=>t[0]===k)[1]}</button>`).join("");
+  return `<div class="wizard"><div class="wz-head"><b>Paso ${ix+1} de ${PASOS.length}</b><span class="muted">${TABS.find(t=>t[0]===TAB)[1]}</span>${ES[TAB].no.length?`<span class="pill no">${ES[TAB].no.join(" · ")}</span>`:(ES[TAB].warn.length?`<span class="pill warn">${ES[TAB].warn.join(" · ")}</span>`:`<span class="pill ok">Cumple</span>`)}</div><div class="segs">${segs}</div></div>`;
+}
+function pasosNav(){
+  const ix=PASOS.indexOf(TAB); if(ix<0)return "";
+  const prev=ix>0?PASOS[ix-1]:null, next=ix<PASOS.length-1?PASOS[ix+1]:"resumen";
+  const name=(k)=>TABS.find(t=>t[0]===k)[1];
+  return `<div class="wz-nav">${prev?`<button class="btn ghost" data-go="${prev}">← ${name(prev)}</button>`:"<span></span>"}<button class="btn" data-go="${next}">${next==="resumen"?"Ver resumen del edificio":"Siguiente: "+name(next)} →</button></div>`;
+}
+
+function vistazo(R,ES){
+  const items=[["losa","Losa"],["viga","Vigas"],["columna","Columnas"],["nudo","Nudo"],["anclaje","Anclaje"],["sismo","Sísmico"],["sotano","Muro de sótano"],["torsion","Viga con volado"]];
+  return `<div class="card" style="grid-column:1/-1"><h2>Edificio de un vistazo</h2><div class="glance">${items.map(([k,t])=>{const e=ES[k];
+    return `<button class="gl ${e.s}" data-go="${k}"><span class="gl-top">${dot(e.s)}<b>${t}</b><small>${SEM[e.s]}</small></span><span class="gl-val">${e.txt}</span>${e.no.length||e.warn.length?`<span class="gl-why">${[...e.no,...e.warn].join(" · ")}</span>`:""}</button>`}).join("")}</div></div>`;
+}
+
+/* ---------- Ficha de nudo o viga desde la planta ---------- */
+function fichaHTML(R){
+  const F=P.ficha; if(!F)return `<div class="card"><h2>Ficha</h2><p class="note">Toca una columna o una viga en la planta para ver su ficha.</p></div>`;
+  const m=R.m;
+  if(F.tipo==="viga"){
+    const n=m.nodos.find(x=>x.i===F.i&&x.j===F.j); if(!n)return "";
+    const L=F.dir==="X"?m.lx[F.i]:m.ly[F.j]; if(!L)return "";
+    const B=R.todos.vigas.find(b=>b.i===F.i&&b.j===F.j&&b.dir===F.dir); if(!B)return "";
+    const v=B.v, nj=B.nj, st=B.s;
+    return `<div class="card ficha"><h2>${dot(st)} Viga ${n.id}–${nj} <span class="pill warn">${B.tipo}</span></h2>${B.no.length||B.warn.length?`<p class="note">${[...B.no,...B.warn].join(" · ")}</p>`:""}<div class="dwg-row"><div>${(()=>{const sv=P.viga.dir;P.viga.dir=F.dir;const d=dwgVigaSec(v);P.viga.dir=sv;return d})()}</div><div>${T([
+      row("Dirección / eje",`${F.dir} · ${F.dir==="X"?LET[n.j]:n.i+1}`,""),row("Luz",fmt(L),"m"),row("Ancho tributario Lt",fmt(v.Lt),"m"),
+      row("Me",fmt(v.Me),"t·m"),row("h sugerida",fmt(v.hsug,1),"cm",pill(v.okH,v.okH?`h ${P.viga.h} OK`:"Aumente h"),true),
+      row("Corrido",`${v.nCorr} ø${P.viga.fiSup}`,""),row("Refuerzo",`${fmt(v.nAdic,0)} ø${P.viga.fiSup}`,""),row("Inferior",`${v.nPos} ø${P.viga.fiInf}`,""),
+      row("Estribos",`ø${P.viga.fiEst} @${v.sP} / @${v.sMaxC}`,"cm"),row("Ve",fmt(v.Vu),"t",pill(v.okVs))])}
+      <div class="toolbar"><button class="btn ghost" data-go="viga">Abrir en Vigas →</button></div></div></div></div>`;
+  }
+  const n=m.nodos.find(x=>x.i===F.i&&x.j===F.j); if(!n)return "";
+  const D=R.todos.nudos.find(z=>z.n===n), Pu=D.Pu, sc=D.s;
+  const lados=R.pz.grupos.slice().reverse().map(g=>row(`Pisos ${g.desde}–${g.hasta}`,`${R.pz.ladoNodo(n,g.desde)} × ${R.pz.ladoNodo(n,g.desde)}`,"cm"));
+  return `<div class="card ficha"><h2>${dot(sc)} Columna ${n.id} <span class="pill warn">${n.tipo}</span> <span class="pill warn">${D.tipo} · ${D.ladoTipo}×${D.ladoTipo}</span></h2>${D.no.length||D.warn.length?`<p class="note">${[...D.no,...D.warn].join(" · ")}</p>`:""}<div class="dwg-row"><div>${dwgNudo(R)}</div><div>${T([
+    row("L1 · L2",`${fmt(n.L1)} · ${fmt(n.L2)}`,"m"),row("L3 · L4",`${fmt(n.L3)} · ${fmt(n.L4)}`,"m"),
+    row("Área tributaria",fmt(n.At),"m²","",true),row("Pu en la base",fmt(Pu,1),"t"),...lados,
+    row("Lado necesario en la base",`${D.lado} × ${D.lado}`,"cm","",true),
+    ...Object.entries(D.dirs).map(([d,x])=>row(`ΣMcol/ΣMvig en ${d}`,fmt(x.rel,2),"",pill(x.okFuerte),false,`viga ${x.viga}`)),
+    ...Object.entries(D.dirs).map(([d,x])=>row(`Cortante en el nudo ${d}`,`${fmt(x.Vj,0)} / ${fmt(x.Vn,0)}`,"t",pill(x.okVj)))])}
+    <div class="toolbar"><button class="btn ghost" data-go="columna">Abrir en Columnas →</button><button class="btn ghost" data-go="nudo">Abrir en Nudo →</button></div></div></div></div>`;
+}
+
+const VIEWS={datos:viewDatos,losa:viewLosa,viga:viewViga,columna:R=>viewColumna(R)+`<div class="res-grid" style="margin-top:14px">${tablaColumnasHTML(R)}</div>`,nudo:R=>viewNudo(R)+`<div class="res-grid" style="margin-top:14px">${tablaNudosHTML(R)}</div>`,anclaje:viewAnclaje,sismo:R=>viewSismo(R)+edificioHTML(R),sotano:viewSotano,torsion:viewTorsion,criterios:viewCriterios,resumen:viewResumen};
+
+function render(keepFocus){
+  const R=calcTodo(P);
+  document.getElementById("proj-name").textContent=P.meta.nombre;
+  const view=document.getElementById("view");
+  const act=document.activeElement, fid=act&&act.id, ss=act&&act.selectionStart;
+  const ES=estados(R); renderTabs(ES);
+  view.innerHTML=pasosBar(R,ES)+VIEWS[TAB](R)+pasosNav();
+  if(keepFocus&&fid){const el=document.getElementById(fid);if(el){el.focus();try{if(ss!=null&&el.setSelectionRange&&el.type==="text")el.setSelectionRange(ss,ss)}catch(e){}}}
+}
+
+document.getElementById("tabs").addEventListener("click",e=>{const b=e.target.closest("button[data-tab]");if(!b)return;goTab(b.dataset.tab)});
+function goTab(t){TAB=t;try{sessionStorage.setItem("predim-tab",TAB)}catch(_){}render();try{window.scrollTo({top:0,behavior:"smooth"})}catch(_){}}
+const view=document.getElementById("view");
+function onField(e){
+  const el=e.target.closest("[data-k]");if(!el)return;
+  const k=el.dataset.k;let v=el.value;
+  const isText=el.type==="text"||el.tagName==="SELECT";
+  if(k.startsWith("cuad.")){v=v===""?null:Number(v)}
+  else if(/^viga\.n(Corr|Adic|Pos)U$/.test(k)){v=v===""?null:Number(v);if(v!=null&&(!isFinite(v)||v<0))return}
+  else if(!isText){if(v==="")return;v=Number(v);if(!isFinite(v)||v<0)return}
+  else if(el.tagName==="SELECT"&&(/^(sis\.I)$/.test(k)||/\.fi/.test(k)))v=Number(v);
+  set(k,v);
+  if(k==="losa.usoCv"&&v!=="manual"){const u=USOS_CV.find(x=>x[0]===v);if(u)P.losa.Cv=kN2t(u[2])}
+  if(k==="losa.Cv")P.losa.usoCv="manual";
+  if(k==="sis.sistema"){const o=SISTEMAS[v];P.sis.Ct=o.Ct;P.sis.alfa=o.alfa}
+  if(k==="geo.lx"||k==="geo.ly"){const m=malla(P);P.sel.i=mn(P.sel.i,m.xs.length-1);P.sel.j=mn(P.sel.j,m.ys.length-1)}
+  save();render(e.type==="input");
+}
+view.addEventListener("wheel",e=>{const t=e.target;if(t.matches&&t.matches('input[type="number"]')&&document.activeElement===t)t.blur()},{passive:true});
+view.addEventListener("input",e=>{if(e.target.tagName!=="SELECT")onField(e)});
+view.addEventListener("change",e=>{if(e.target.tagName==="SELECT")onField(e)});
+function pickNode(g){P.sel.i=+g.dataset.i;P.sel.j=+g.dataset.j;P.ficha={tipo:"nudo",i:+g.dataset.i,j:+g.dataset.j};P.cuad={L1:null,L2:null,L3:null,L4:null};save();render()}
+document.addEventListener("click",e=>{
+  const go=e.target.closest("[data-go]");if(go){goTab(go.dataset.go);return}
+  if(e.target.closest("[data-vauto]")){P.viga.nCorrU=P.viga.nAdicU=P.viga.nPosU=null;save();render();return}
+  const vb=e.target.closest("[data-vbh]");if(vb){const [b,h]=vb.dataset.vbh.split(",").map(Number);P.viga.b=b;P.viga.h=h;save();render();return}
+  const bm=e.target.closest(".beam");if(bm){P.sel.i=+bm.dataset.i;P.sel.j=+bm.dataset.j;P.viga.dir=bm.dataset.dir;P.cuad={L1:null,L2:null,L3:null,L4:null};P.ficha={tipo:"viga",i:+bm.dataset.i,j:+bm.dataset.j,dir:bm.dataset.dir};save();render();return}
+  const sg=e.target.closest(".wizard .seg");if(sg){goTab(sg.dataset.tab);return}
+  const g=e.target.closest(".node");if(g){pickNode(g);return}
+  if(e.target.id==="b-copy"){const t=document.getElementById("json");const msg=document.getElementById("msg");
+    const done=()=>{msg.textContent="Copiado"};
+    try{navigator.clipboard.writeText(t.value).then(done,()=>{t.select();msg.textContent="Selecciona y copia con Ctrl+C"})}catch(_){t.select();msg.textContent="Selecciona y copia con Ctrl+C"}}
+  if(e.target.id==="b-import"){const msg=document.getElementById("msg");try{const o=JSON.parse(document.getElementById("json").value);P=deepMerge(clone(DEF),o.entrada||o);save();render();document.getElementById("msg").textContent="Proyecto cargado"}catch(err){msg.textContent="El texto no es un JSON válido"}}
+  if(e.target.id==="b-excel"||e.target.id==="b-excel2"){P=clone(EXCEL);save();render();const mm=document.getElementById("msg");if(mm)mm.textContent="Datos del Excel cargados"}
+  if(e.target.id==="b-reset"){P=clone(DEF);save();render();document.getElementById("msg").textContent="Datos de ejemplo restaurados"}
+});
+view.addEventListener("keydown",e=>{const bm=e.target.closest&&e.target.closest(".beam");if(bm&&(e.key==="Enter"||e.key===" ")){e.preventDefault();bm.dispatchEvent(new MouseEvent("click",{bubbles:true}));return}const g=e.target.closest&&e.target.closest(".node");if(g&&(e.key==="Enter"||e.key===" ")){e.preventDefault();pickNode(g)}});
+try{const t=sessionStorage.getItem("predim-tab");if(t&&VIEWS[t])TAB=t}catch(_){}
+renderTabs();render();
+</script>

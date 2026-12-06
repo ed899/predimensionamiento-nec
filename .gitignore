@@ -1,0 +1,8 @@
+# Ejecutables (se regeneran con Neutralino, ver codigo-fuente/COMO-COMPILAR.txt)
+*.exe
+dist/
+
+# Datos locales de la app
+.tmp/
+.storage/
+*.predim

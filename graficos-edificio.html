@@ -1,0 +1,393 @@
+<title>Planos EDIFICIO</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: lámina técnica — columna única, cada elemento es una "hoja" con dibujo + cuadro de datos */
+:root{
+  --bg:#f3f5f6; --paper:#ffffff; --ink:#1d2a33; --muted:#5d6b75; --line:#c9d2d8;
+  --conc:#dfe4e7; --conc-edge:#6f7d86; --steel:#b3412b; --stirrup:#2a6f97; --soil:#c8b48f;
+  --ok:#2f7d4a; --bad:#b3261e; --warn:#a86b00; --hl:#e8f0f6;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#12181c; --paper:#1a2227; --ink:#e3e9ed; --muted:#93a2ac; --line:#33414a;
+  --conc:#2b363d; --conc-edge:#8d9ba4; --steel:#ef7a5f; --stirrup:#6db3dc; --soil:#7d6c4d;
+  --ok:#5cc07f; --bad:#ff7b72; --warn:#e0a63a; --hl:#1f2d36; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12181c; --paper:#1a2227; --ink:#e3e9ed; --muted:#93a2ac; --line:#33414a;
+  --conc:#2b363d; --conc-edge:#8d9ba4; --steel:#ef7a5f; --stirrup:#6db3dc; --soil:#7d6c4d;
+  --ok:#5cc07f; --bad:#ff7b72; --warn:#e0a63a; --hl:#1f2d36; color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:24px 48px}
+.wrap{max-width:1100px;margin:0 auto;display:grid;gap:28px}
+header h1{font-size:1.75rem;margin:0;text-wrap:balance;font-weight:600}
+header p{margin:.25rem 0 0;color:var(--muted);max-width:70ch}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+nav a{font:500 .8rem var(--mono);color:var(--ink);text-decoration:none;border:1px solid var(--line);padding:4px 10px;border-radius:4px;background:var(--paper)}
+nav a:hover,nav a:focus-visible{border-color:var(--stirrup);outline:none}
+.sheet{background:var(--paper);border:1px solid var(--line);border-radius:6px;display:grid;grid-template-columns:minmax(0,1fr) 280px}
+.sheet h2{grid-column:1/-1;margin:0;padding:12px 16px;border-bottom:1px solid var(--line);font-size:1.05rem;font-weight:600;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.sheet h2 small{font:400 .75rem var(--mono);color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
+.draw{overflow-x:auto;padding:12px;min-width:0;border-right:1px solid var(--line)}
+.draw svg{display:block;max-width:100%;height:auto}
+.data{padding:12px 16px;font-size:.85rem;min-width:0}
+.data dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:0 0 10px;font-family:var(--mono);font-variant-numeric:tabular-nums}
+.data dt{color:var(--muted)} .data dd{margin:0;text-align:right}
+.flag{border-left:3px solid var(--bad);padding:4px 8px;margin:6px 0;background:var(--hl);font-size:.8rem}
+.flag.ok{border-color:var(--ok)} .flag.warn{border-color:var(--warn)}
+.flag b{display:block;font-weight:600}
+@media (max-width:760px){.sheet{grid-template-columns:1fr}.draw{border-right:0;border-bottom:1px solid var(--line)}}
+svg text{font-family:var(--mono);fill:var(--ink)}
+.c{fill:var(--conc);stroke:var(--conc-edge);stroke-width:1.2}
+.bar{fill:var(--steel);stroke:none}
+.st{fill:none;stroke:var(--stirrup);stroke-width:1.6}
+.dim{stroke:var(--muted);stroke-width:.8;fill:none}
+.dimt{font-size:10px;fill:var(--muted)}
+.lbl{font-size:11px}
+.ttl{font-size:12px;font-weight:500}
+.grid{stroke:var(--line);stroke-width:.6}
+.curve{fill:none;stroke:var(--stirrup);stroke-width:2}
+.curve2{fill:none;stroke:var(--muted);stroke-width:1.2;stroke-dasharray:4 3}
+.mark{stroke:var(--bad);stroke-width:1.2;stroke-dasharray:3 3}
+.markok{stroke:var(--ok);stroke-width:1.2;stroke-dasharray:3 3}
+.fillM{fill:var(--steel);opacity:.18;stroke:var(--steel);stroke-width:1.2}
+.fillV{fill:var(--stirrup);opacity:.18;stroke:var(--stirrup);stroke-width:1.2}
+.soil{fill:var(--soil);opacity:.45}
+.press{fill:var(--steel);opacity:.15;stroke:var(--steel);stroke-width:1}
+.hatch{fill:var(--muted);opacity:.35}
+footer{color:var(--muted);font-size:.8rem}
+.tbl{border-collapse:collapse;width:100%;min-width:560px;font-size:.85rem}
+.tbl th{text-align:left;font:500 .72rem var(--mono);text-transform:uppercase;letter-spacing:.05em;color:var(--muted);padding:12px 6px 4px;border-bottom:1px solid var(--line)}
+.tbl td{padding:4px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+.tbl td:nth-child(2){font-family:var(--mono);font-variant-numeric:tabular-nums;text-align:right;width:96px}
+.tbl td:nth-child(3){color:var(--muted);font-size:.78rem}
+.tbl input{width:84px;font:inherit;font-family:var(--mono);text-align:right;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:3px;padding:2px 4px}
+.tbl input:focus-visible{outline:2px solid var(--stirrup);outline-offset:1px}
+.tbl tr.sum td{font-weight:600;background:var(--hl)}
+</style>
+
+<div class="wrap">
+<header>
+  <h1>Planos de predimensionamiento · EDIFICIO</h1>
+  <p>Gráficos generados con los valores de tu hoja <b>EDIFICIO (1).xlsx</b>: losa nervada, viga, columna, nudo, viga a torsión, muro de sótano y espectro NEC-SE-DS. Las notas rojas marcan lo que no cumple o tiene la fórmula mal; las verdes, lo que cumple.</p>
+  <nav>
+    <a href="#cargas">Cargas</a><a href="#losa">Losa</a><a href="#viga">Viga</a><a href="#columna">Columna</a><a href="#nudo">Nudo</a>
+    <a href="#torsion">Torsión</a><a href="#muro">Muro sótano</a><a href="#espectro">Espectro</a>
+  </nav>
+</header>
+
+<section class="sheet" id="cargas"><h2>Carga de diseño por m² <small>entrada manual · NEC-SE-CG</small></h2>
+  <div class="draw">
+    <table class="tbl">
+      <thead><tr><th>Carga muerta D</th><th>t/m²</th><th>De dónde sale</th></tr></thead>
+      <tbody>
+      <tr><td>Peso propio losa aligerada</td><td><input id="d1" type="number" step="0.001" value="0.397"></td><td>Hormigón 0,127 m³/m² × 2,4 = 0,305 + bloques 0,123 m³/m² × 0,75 = 0,092</td></tr>
+      <tr><td>Acabado de piso</td><td><input id="d2" type="number" step="0.001" value="0.080"></td><td>Masillado 2–3 cm (2,2 t/m³) + cerámica</td></tr>
+      <tr><td>Enlucido / cielo raso</td><td><input id="d3" type="number" step="0.001" value="0.030"></td><td>Enlucido inferior 1,5 cm × 2,2, o cielo falso</td></tr>
+      <tr><td>Paredes (mampostería)</td><td><input id="d4" type="number" step="0.001" value="0.180"></td><td>Peso de paredes del piso ÷ área del piso</td></tr>
+      <tr><td>Instalaciones</td><td><input id="d5" type="number" step="0.001" value="0.010"></td><td>Tuberías, luminarias</td></tr>
+      <tr><td>Peso propio vigas</td><td><input id="d6" type="number" step="0.001" value="0.073"></td><td>b·(h − h losa)·2,4·longitud ÷ área. Si ETABS lo calcula, poner 0</td></tr>
+      <tr><td>Peso propio columnas</td><td><input id="d7" type="number" step="0.001" value="0.073"></td><td>b·h·(He − h losa)·2,4 ÷ área tributaria. Si ETABS lo calcula, poner 0</td></tr>
+      <tr class="sum"><td>D total</td><td id="oD"></td><td></td></tr>
+      </tbody>
+      <thead><tr><th>Carga viva</th><th>t/m²</th><th>NEC-SE-CG Tabla 9</th></tr></thead>
+      <tbody>
+      <tr><td>L (uso del piso)</td><td><input id="l1" type="number" step="0.001" value="0.250"></td><td>Vivienda 2,0 kN/m² = 0,204 · Oficinas 2,4 kN/m² = 0,245 · Escaleras y corredores públicos 4,8 kN/m² = 0,49</td></tr>
+      <tr><td>Lr (cubierta, último piso)</td><td><input id="l2" type="number" step="0.001" value="0.000"></td><td>Cubierta plana inaccesible 0,70 kN/m² = 0,071. Solo en el último nivel</td></tr>
+      </tbody>
+      <thead><tr><th>Combinaciones</th><th>t/m²</th><th></th></tr></thead>
+      <tbody>
+      <tr><td>1,4D</td><td id="o1"></td><td>Combinación 1</td></tr>
+      <tr><td>1,2D + 1,6L + 0,5Lr</td><td id="o2"></td><td>Combinación 2</td></tr>
+      <tr class="sum"><td>Cu de diseño (mayor)</td><td id="oC"></td><td id="oCnote"></td></tr>
+      <tr><td>W sísmico (carga reactiva)</td><td id="oW"></td><td>NEC-SE-DS: W = D (solo bodegas suman 25 % de L)</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="data">
+    <div class="flag"><b>La losa en tu Excel está sobrestimada</b>El bloque se calcula como si llenara todo el m² (0,75 × 0,20 = 0,15 t/m²). Los bloques ocupan solo 0,123 m³ por m² → 0,092 t/m². Y el hormigón (0,132 m³) es de un módulo de 1,04 m² → 0,305 t/m², no 0,317. Losa = 0,397, no 0,467.</div>
+    <div class="flag warn"><b>Lo que falta en tu Cm</b>Tu Cm = 0,467 + 0,08 + 0,18 = 0,727 no tiene enlucido, instalaciones ni peso de vigas y columnas. Si los sumas aquí, revisa que el factor Fm = 1,45 no los vuelva a cubrir.</div>
+    <div class="flag ok"><b>Peso de bloques</b>Con bloques de 40×20×20 son unos 8 por m²: multiplica por el peso real del bloque que uses (pómez o hormigón) si quieres afinar.</div>
+    <p style="margin:.5rem 0 0;color:var(--muted)">Todos los valores se escriben a mano; la tabla solo suma y combina.</p>
+  </div>
+</section>
+
+<section class="sheet" id="losa"><h2>Losa nervada h = 25 cm <small>hoja losa</small></h2>
+  <div class="draw" id="d-losa"></div>
+  <div class="data">
+    <dl><dt>tc</dt><dd>5 cm</dd><dt>bloque</dt><dd>40×40×20 cm</dd><dt>nervio bn</dt><dd>11 cm</dd><dt>módulo</dt><dd>102 cm</dd>
+    <dt>I nervada</dt><dd>52 637 cm⁴</dd><dt>I maciza 18,3</dt><dd>52 092 cm⁴</dd><dt>h equiv.</dt><dd>18,4 cm</dd><dt>L máx</dt><dd>6,12 m</dd><dt>Cm</dt><dd>0,727 t/m²</dd></dl>
+    <div class="flag ok"><b>Inercia equivalente cumple</b>I nervada ≥ I maciza de h = 0,03·L = 18,3 cm.</div>
+    <div class="flag warn"><b>Peso de la losa</b>El volumen de hormigón (0,132 m³) es de un módulo de 1,04 m², no de 1 m². Por m² da 0,305 t/m², no 0,317.</div>
+    <div class="flag warn"><b>Cm no está ligado</b>EDIFICIO usa Cm = 0,70 escrito a mano; la hoja losa da 0,727 t/m².</div>
+  </div>
+</section>
+
+<section class="sheet" id="viga"><h2>Viga 35×50 cm <small>EDIFICIO · flexión y cortante</small></h2>
+  <div class="draw" id="d-viga"></div>
+  <div class="data">
+    <dl><dt>Lv / ln</dt><dd>6,10 / 5,50 m</dd><dt>wu = 1,24·5,6</dt><dd>6,94 t/m</dd><dt>Mu = wu·ln²/8</dt><dd>26,26 t·m</dd>
+    <dt>As(−) 7φ18</dt><dd>17,80 cm²</dd><dt>As(+) 5φ18</dt><dd>12,72 cm²</dd><dt>ρ(−)</dt><dd>1,02 %</dd><dt>φMn</dt><dd>27,94 t·m</dd>
+    <dt>Mpr(−) / Mpr(+)</dt><dd>37,41 / 28,15</dd><dt>Vug</dt><dd>11,46 t</dd><dt>Ve hoja / correcto</dt><dd>18,73 / 11,92 t</dd></dl>
+    <div class="flag"><b>Vc debe ser 0 en zona protegida</b>Ve/Vu = 62 % &gt; 50 % (NEC-SE-HM 4.2.8, ACI 18.6.5.2). Con 2 ramas φ10: s = 7,8 cm. La hoja deja 10 cm.</div>
+    <div class="flag"><b>Ve dividido para 3,5 m</b>Debe ser ln = 5,5 m. Con ln correcto Ve = 11,9 t y s ≈ 10,0 cm (justo).</div>
+    <div class="flag ok"><b>Cumple</b>As mín 14bd/fy, As(+) ≥ 50 % As(−), h/b = 1,43, zona protegida 2h = 100 cm.</div>
+  </div>
+</section>
+
+<section class="sheet" id="columna"><h2>Columna 60×60 cm <small>EDIFICIO · diseño de columna</small></h2>
+  <div class="draw" id="d-col"></div>
+  <div class="data">
+    <dl><dt>At</dt><dd>32,76 m²</dd><dt>Pu (10 pisos·1,45)</dt><dd>589 t</dd><dt>As 4φ20+12φ16</dt><dd>36,68 cm²</dd><dt>ρ</dt><dd>1,02 %</dd>
+    <dt>0,8·Po</dt><dd>632 t</dd><dt>φ·0,8·Po (φ 0,65)</dt><dd>411 t</dd><dt>Pu/(Ag·f'c)</dt><dd>0,78</dd><dt>Ash req / real</dt><dd>2,43 / 3,14 cm²</dd><dt>Lo</dt><dd>60 cm</dd></dl>
+    <div class="flag"><b>No resiste la carga axial</b>φPn,máx = 411 t &lt; Pu = 589 t. Ag necesario 7 720 cm² (≈ 88×88) contra 3 600 cm².</div>
+    <div class="flag warn"><b>Lo mal escrito</b>B7·12,5 no es ln/6. Correcto: (300 − 50)/6 = 41,7 cm. Hoy manda 60 cm.</div>
+    <div class="flag warn"><b>Falta ρ máx</b>Solo se revisa 1 %; NEC-SE-HM pide además ρ ≤ 3 %.</div>
+  </div>
+</section>
+
+<section class="sheet" id="nudo"><h2>Nudo interior <small>EDIFICIO · nudo fuerte – viga débil</small></h2>
+  <div class="draw" id="d-nudo"></div>
+  <div class="data">
+    <dl><dt>T1 = 1,25·As·fy</dt><dd>93,47 t</dd><dt>T2</dt><dd>66,76 t</dd><dt>Vcol</dt><dd>21,85 t</dd><dt>Vj</dt><dd>138,4 t</dd>
+    <dt>Aj</dt><dd>2 850 cm²</dd><dt>φVn (γ = 4)</dt><dd>140,4 t</dd><dt>φVn (γ = 5,3)</dt><dd>186,1 t</dd>
+    <dt>ΣMc (1 col.)</dt><dd>73,98 t·m</dd><dt>ΣMc (2 col.)</dt><dd>147,95 t·m</dd><dt>ΣMv</dt><dd>65,55 t·m</dd></dl>
+    <div class="flag"><b>ΣMcol con una sola columna</b>La hoja da 1,13 → "NO". Con columna superior e inferior: 2,26 ≥ 1,2 → cumple.</div>
+    <div class="flag warn"><b>γ a mano</b>La celda calcula 5,3 (nudo interior) pero se usa 4.</div>
+    <div class="flag ok"><b>Cumple</b>h col 60 ≥ 20·db = 36 cm; h col ≥ h viga.</div>
+  </div>
+</section>
+
+<section class="sheet" id="torsion"><h2>Viga a torsión 50×65 cm <small>hoja TORSION</small></h2>
+  <div class="draw" id="d-tor"></div>
+  <div class="data">
+    <dl><dt>L / volado</dt><dd>7,5 / 4,0 m</dd><dt>Mu = wu·L²/10</dt><dd>35,50 t·m</dd><dt>Tu</dt><dd>12,62 t·m</dd><dt>φTth</dt><dd>1,58 t·m</dd>
+    <dt>At/s (1 rama)</dt><dd>0,101 cm²/cm</dd><dt>Av/s (2 ramas)</dt><dd>0,042 cm²/cm</dd><dt>Al</dt><dd>19,84 cm²</dd>
+    <dt>s hoja</dt><dd>18,2 → 10 cm</dd><dt>s correcto</dt><dd>6,4 cm</dd></dl>
+    <div class="flag"><b>Fórmula de separación invertida</b>Correcto: s = Ab / (At/s + (Av/s)/2) = 0,785 / 0,122 = 6,4 cm. Con 10 cm la viga queda corta a torsión.</div>
+    <div class="flag ok"><b>Cumple</b>Sección suficiente (f1 = 27,9 &lt; f2 = 28,6 kg/cm²).</div>
+  </div>
+</section>
+
+<section class="sheet" id="muro"><h2>Muro de sótano, 6 niveles × 3,5 m <small>hoja MURO SOTANO</small></h2>
+  <div class="draw" id="d-muro"></div>
+  <div class="data">
+    <dl><dt>γ suelo</dt><dd>1,85 t/m³</dd><dt>ka</dt><dd>0,33</dd><dt>p base (21 m)</dt><dd>12,82 t/m²</dd><dt>f'c / rec</dt><dd>210 / 5 cm</dd></dl>
+    <div class="flag"><b>Factor de carga 1,33</b>NEC-SE-CG usa 1,6 para empuje de suelo (H).</div>
+    <div class="flag"><b>Sin empuje sísmico</b>Para sótanos NEC-SE-GC pide el incremento dinámico (Mononobe-Okabe).</div>
+    <div class="flag ok"><b>Cumple</b>As mín 0,0018·b·t; s ≤ mín(3t, 45 cm) en todos los tramos.</div>
+  </div>
+</section>
+
+<section class="sheet" id="espectro"><h2>Espectro NEC-SE-DS, suelo C, Z = 0,40 <small>hoja SISMICA</small></h2>
+  <div class="draw" id="d-esp"></div>
+  <div class="data">
+    <dl><dt>η · Z · Fa</dt><dd>2,48·0,40·1,20</dd><dt>Fd / Fs</dt><dd>1,11 / 1,11</dd><dt>Tc</dt><dd>0,565 s</dd><dt>Ta = 0,055·25,3^0,75</dt><dd>0,620 s</dd>
+    <dt>1,3·Ta (límite)</dt><dd>0,807 s</dd><dt>T usado</dt><dd>1,01 s</dd><dt>T modal ETABS</dt><dd>1,534 s</dd>
+    <dt>Sa usado / correcto</dt><dd>0,672 / 0,833 g</dd><dt>Cs usado / correcto</dt><dd>0,138 / 0,171</dd></dl>
+    <div class="flag"><b>T mayor que 1,3·Ta</b>NEC-SE-DS 6.3.3 limita el periodo a 0,807 s. El cortante basal sube 24 %.</div>
+    <div class="flag"><b>Masa modal 81 % / 86 %</b>Se pide ≥ 90 %: agregar modos.</div>
+    <div class="flag warn"><b>Corrección dinámica al 100 %</b>NEC pide ≥ 80 % (regular) o 90 % (irregular) del estático.</div>
+  </div>
+</section>
+
+<footer>Valores leídos de EDIFICIO (1).xlsx el 24/11/2026. Unidades: t, m, cm, kg/cm². f'c = 210 kg/cm², fy = 4 200 kg/cm².</footer>
+</div>
+
+<script>
+(function(){
+  const $=id=>document.getElementById(id), v=id=>parseFloat($(id).value)||0, f=x=>x.toFixed(3).replace('.',',');
+  function calc(){
+    const D=['d1','d2','d3','d4','d5','d6','d7'].reduce((s,i)=>s+v(i),0), L=v('l1'), Lr=v('l2');
+    const c1=1.4*D, c2=1.2*D+1.6*L+0.5*Lr;
+    $('oD').textContent=f(D); $('o1').textContent=f(c1); $('o2').textContent=f(c2);
+    $('oC').textContent=f(Math.max(c1,c2)); $('oCnote').textContent=(c2>=c1?'Manda 1,2D + 1,6L':'Manda 1,4D')+' · tu Excel usa 1,240';
+    $('oW').textContent=f(D);
+  }
+  document.querySelectorAll('#cargas input').forEach(i=>i.addEventListener('input',calc)); calc();
+})();
+const NS='http://www.w3.org/2000/svg';
+function S(w,h,body){return `<svg viewBox="0 0 ${w} ${h}" width="${w}" xmlns="${NS}" role="img">${body}</svg>`}
+const r=(x,y,w,h,c)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" class="${c}"/>`;
+const ci=(x,y,rad,c='bar')=>`<circle cx="${x}" cy="${y}" r="${rad}" class="${c}"/>`;
+const t=(x,y,s,c='lbl',a='start')=>`<text x="${x}" y="${y}" class="${c}" text-anchor="${a}">${s}</text>`;
+const l=(x1,y1,x2,y2,c='dim')=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="${c}"/>`;
+function dimH(x1,x2,y,s){return l(x1,y,x2,y)+l(x1,y-4,x1,y+4)+l(x2,y-4,x2,y+4)+t((x1+x2)/2,y-4,s,'dimt','middle')}
+function dimV(x,y1,y2,s,left=true){const tx=left?x-6:x+6;return l(x,y1,x,y2)+l(x-4,y1,x+4,y1)+l(x-4,y2,x+4,y2)+
+  `<text x="${tx}" y="${(y1+y2)/2}" class="dimt" text-anchor="middle" transform="rotate(-90 ${tx} ${(y1+y2)/2})">${s}</text>`}
+const pl=(pts,c)=>`<polyline points="${pts.map(p=>p.join(',')).join(' ')}" class="${c}"/>`;
+const pg=(pts,c)=>`<polygon points="${pts.map(p=>p.join(',')).join(' ')}" class="${c}"/>`;
+const rr=(x,y,w,h,rad,c)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rad}" class="${c}"/>`;
+
+/* LOSA: corte de 2 módulos + planta de módulo */
+(function(){
+  const k=3.2, x0=40, y0=40; let b='';
+  const mod=102, n=2, H=25, tc=5, bn=11, bl=40;
+  b+=t(x0,22,'CORTE A-A (2 módulos)','ttl');
+  b+=r(x0,y0,mod*n*k,tc*k,'c');
+  for(let i=0;i<n;i++){const xm=x0+i*mod*k;
+    [[0],[bn+bl]].forEach(([o])=>{b+=r(xm+o*k,y0+tc*k,bn*k,(H-tc)*k,'c')});
+    [[bn],[2*bn+bl]].forEach(([o])=>{b+=r(xm+o*k,y0+tc*k,bl*k,(H-tc)*k,'hatch')});
+    [[bn/2],[bn+bl+bn/2]].forEach(([o])=>{b+=ci(xm+o*k,y0+(H-2.5)*k,3)});
+  }
+  b+=r(x0+mod*n*k,y0,0,0,'c');
+  b+=dimV(x0-14,y0,y0+tc*k,'5')+dimV(x0-28,y0,y0+H*k,'25');
+  b+=dimH(x0,x0+bn*k,y0+H*k+16,'11')+dimH(x0+bn*k,x0+(bn+bl)*k,y0+H*k+16,'40')+dimH(x0,x0+mod*k,y0+H*k+34,'módulo 102');
+  b+=t(x0+(bn+bl/2)*k,y0+(tc+(H-tc)/2)*k+4,'bloque','dimt','middle');
+  // planta
+  const px=x0+mod*n*k+60, py=40, kp=2.4;
+  b+=t(px,22,'PLANTA 1 m²','ttl');
+  b+=r(px,py,mod*kp,mod*kp,'c');
+  for(let i=0;i<2;i++)for(let j=0;j<2;j++){b+=r(px+(bn+i*(bn+bl))*kp,py+(bn+j*(bn+bl))*kp,bl*kp,bl*kp,'hatch')}
+  b+=dimH(px,px+mod*kp,py+mod*kp+16,'102 cm');
+  document.getElementById('d-losa').innerHTML=S(px+mod*kp+20,y0+H*k+50>py+mod*kp+30?y0+H*k+50:py+mod*kp+30,b);
+})();
+
+/* VIGA: sección + elevación con zonas + diagramas M y V */
+(function(){
+  let b=''; const k=4, x0=40, y0=40, B=35, H=50, rec=2.5;
+  b+=t(x0,22,'SECCIÓN','ttl');
+  b+=r(x0,y0,B*k,H*k,'c');
+  const e=rec+0.5; b+=rr(x0+e*k,y0+e*k,(B-2*e)*k,(H-2*e)*k,4,'st');
+  const db=1.8, ins=(rec+1+db/2)*k;
+  const row=(n,y)=>{for(let i=0;i<n;i++){const x=x0+ins+i*((B*k-2*ins)/(n-1));b+=ci(x,y,db/2*k)}};
+  row(7,y0+ins); row(5,y0+H*k-ins);
+  b+=dimH(x0,x0+B*k,y0+H*k+18,'35')+dimV(x0-14,y0,y0+H*k,'50');
+  b+=t(x0+B*k+8,y0+ins+4,'7φ18','lbl')+t(x0+B*k+8,y0+H*k-ins+4,'5φ18','lbl')+t(x0+B*k+8,y0+H*k/2,'Eφ10','lbl');
+  // elevación
+  const ex=x0+B*k+80, ey=40, s=1.05, ln=550, bc=60, h=50;
+  b+=t(ex,22,'ELEVACIÓN — estribos φ10','ttl');
+  b+=r(ex,ey-20,bc/2*s,h*s+40,'c')+r(ex+(bc/2+ln)*s,ey-20,bc/2*s,h*s+40,'c');
+  const bx=ex+bc/2*s; b+=r(bx,ey,ln*s,h*s,'c');
+  const zp=100, sp1=10, sp2=15;
+  for(let x=5;x<=zp;x+=sp1){b+=l(bx+x*s,ey+3,bx+x*s,ey+h*s-3,'st');b+=l(bx+(ln-x)*s,ey+3,bx+(ln-x)*s,ey+h*s-3,'st')}
+  for(let x=zp+sp2;x<ln-zp;x+=sp2){b+=l(bx+x*s,ey+3,bx+x*s,ey+h*s-3,'st')}
+  b+=dimH(bx,bx+zp*s,ey+h*s+16,'2h=100 @10')+dimH(bx+zp*s,bx+(ln-zp)*s,ey+h*s+16,'350 @15')+dimH(bx+(ln-zp)*s,bx+ln*s,ey+h*s+16,'100 @10');
+  b+=dimH(bx,bx+ln*s,ey+h*s+36,'ln = 5,50 m');
+  // diagrama M
+  const my=ey+h*s+70, mh=60, M=26.26;
+  b+=t(ex,my-6,'M gravitacional wu·ln²/8 = 26,26 t·m','lbl');
+  const pts=[]; for(let i=0;i<=40;i++){const xx=i/40*ln/100; const m=6.944*xx*(5.5-xx)/2; pts.push([bx+i/40*ln*s,my+m/M*mh])}
+  b+=l(bx,my,bx+ln*s,my,'dim')+pg([[bx,my],...pts,[bx+ln*s,my]],'fillM');
+  b+=t(bx+ln*s/2,my+mh+14,'26,26','dimt','middle');
+  // diagrama V
+  const vy=my+mh+50, vh=36, Ve=11.92, Vg=6.944*5.5/2, Vt=Ve+Vg;
+  b+=t(ex,vy-6,'V de diseño = Ve + Vg (ln = 5,5 m) → 31,0 t en la cara','lbl');
+  b+=l(bx,vy+vh,bx+ln*s,vy+vh,'dim');
+  b+=pg([[bx,vy+vh],[bx,vy+vh-Vt/Vt*vh],[bx+ln*s,vy+vh-(Ve-Vg)/Vt*vh],[bx+ln*s,vy+vh]],'fillV');
+  b+=t(bx+4,vy-2+0,Vt.toFixed(1)+' t','dimt')+t(bx+ln*s-4,vy+vh-(Ve-Vg)/Vt*vh-4,(Ve-Vg).toFixed(1)+' t','dimt','end');
+  b+=l(bx+zp*s,vy-4,bx+zp*s,vy+vh+4,'mark')+t(bx+zp*s+4,vy+vh+14,'Vc = 0 hasta 2h','dimt');
+  document.getElementById('d-viga').innerHTML=S(bx+ln*s+bc/2*s+20,vy+vh+30,b);
+})();
+
+/* COLUMNA: sección + elevación */
+(function(){
+  let b=''; const k=4, x0=40, y0=40, B=60, rec=2.5;
+  b+=t(x0,22,'SECCIÓN','ttl');
+  b+=r(x0,y0,B*k,B*k,'c');
+  const e=rec+0.5; b+=rr(x0+e*k,y0+e*k,(B-2*e)*k,(B-2*e)*k,4,'st');
+  const cx=(rec+1+1)*k, n=5, step=(B*k-2*cx)/(n-1);
+  // vinchas en barras 2 y 4
+  [1,3].forEach(i=>{const p=x0+cx+i*step; b+=l(p,y0+e*k,p,y0+(B-e)*k,'st'); b+=l(x0+e*k,y0+cx+i*step,x0+(B-e)*k,y0+cx+i*step,'st')});
+  for(let i=0;i<n;i++)for(let j=0;j<n;j++){if(i>0&&i<n-1&&j>0&&j<n-1)continue;
+    const corner=(i==0||i==n-1)&&(j==0||j==n-1); b+=ci(x0+cx+i*step,y0+cx+j*step,(corner?2:1.6)/2*k)}
+  b+=dimH(x0,x0+B*k,y0+B*k+18,'60')+dimV(x0-14,y0,y0+B*k,'60');
+  b+=t(x0,y0+B*k+44,'4φ20 esq. + 12φ16 · Eφ10 + 2 vinchas/dir','lbl');
+  // elevación
+  const ex=x0+B*k+90, ey=40, s=1.0, He=300, hv=50, bc=60;
+  b+=t(ex,22,'ELEVACIÓN (1 piso)','ttl');
+  b+=r(ex-40,ey,bc*s+80,hv*s,'c'); b+=r(ex,ey+hv*s,bc*s,(He-hv)*s,'c'); b+=r(ex-40,ey+He*s,bc*s+80,hv*s,'c');
+  const c0=ey+hv*s, clear=He-hv, Lo=60;
+  for(let y=5;y<=clear-5;y+=10){b+=l(ex+3,c0+y*s,ex+bc*s-3,c0+y*s,'st')}
+  b+=dimV(ex+bc*s+18,c0,c0+Lo*s,'Lo 60',false)+dimV(ex+bc*s+18,c0+(clear-Lo)*s,c0+clear*s,'Lo 60',false)+dimV(ex+bc*s+18,c0+Lo*s,c0+(clear-Lo)*s,'130 @10',false);
+  b+=dimV(ex-54,c0,c0+clear*s,'ln = 250');
+  b+=l(ex-30,c0+41.7*s,ex+bc*s+44,c0+41.7*s,'markok')+t(ex+bc*s+48,c0+41.7*s+4,'ln/6 = 41,7','dimt');
+  // P-chart bars
+  const gx=ex+bc*s+140, gy=ey+20, gw=170, gh=220, max=800;
+  b+=t(gx,22,'CARGA AXIAL (t)','ttl');
+  const bars=[['Pu',589,'fillM'],['0,8·Po',632,'fillV'],['φ·0,8·Po',411,'fillV']];
+  bars.forEach(([n,v,c],i)=>{const y=gy+i*60; b+=r(gx,y,v/max*gw,30,c); b+=t(gx,y-4,n+' = '+v,'lbl')});
+  b+=l(gx+589/max*gw,gy-12,gx+589/max*gw,gy+160,'mark');
+  b+=t(gx,gy+180,'φPn < Pu → aumentar sección','lbl');
+  document.getElementById('d-col').innerHTML=S(gx+gw+40,ey+He*s+hv*s+20,b);
+})();
+
+/* NUDO: elevación con fuerzas */
+(function(){
+  let b=''; const s=0.9, cx=260, cy=180, bc=60, hv=50;
+  b+=r(cx-bc/2*s,cy-200*s,bc*s,400*s,'c');
+  b+=r(cx-260*s,cy-hv/2*s,260*s-bc/2*s,hv*s,'c')+r(cx+bc/2*s,cy-hv/2*s,260*s-bc/2*s,hv*s,'c');
+  b+=r(cx-bc/2*s,cy-hv/2*s,bc*s,hv*s,'fillV');
+  const arrow=(x1,y1,x2,y2,lab,a)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="curve" marker-end="url(#ah)"/>`+t(a=='end'?x2-4:x2+4,y2-6,lab,'lbl',a);
+  b=`<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor" style="fill:var(--stirrup)"/></marker></defs>`+b;
+  b+=arrow(cx-bc/2*s-110,cy-hv/2*s+6,cx-bc/2*s-10,cy-hv/2*s+6,'T1 = 93,5 t','end');
+  b+=arrow(cx+bc/2*s+110,cy+hv/2*s-6,cx+bc/2*s+10,cy+hv/2*s-6,'T2 = 66,8 t','start');
+  b+=t(cx,cy+4,'Vj','lbl','middle');
+  b+=t(cx+bc/2*s+8,cy-120,'Mc sup 74,0','dimt')+t(cx+bc/2*s+8,cy+130,'Mc inf 74,0','dimt');
+  b+=t(cx-250*s,cy-hv/2*s-8,'Mpr(−) 37,4','dimt')+t(cx+250*s,cy+hv/2*s+16,'Mpr(+) 28,1','dimt','end');
+  b+=t(20,22,'ΣMc = 74,0 + 74,0 = 148,0 ≥ 1,2·65,6 = 78,7 → cumple','ttl');
+  b+=t(20,370,'Vj = 138,4 t  ·  φVn = 0,85·5,3·√210·2850 = 186 t (γ=4 → 140 t)','lbl');
+  document.getElementById('d-nudo').innerHTML=S(520,385,b);
+})();
+
+/* TORSION: sección L invertida (viga + ala de losa) */
+(function(){
+  let b=''; const k=3.6, x0=40, y0=40, B=50, H=65, hl=20, ala=45;
+  b+=t(x0,22,'SECCIÓN (viga + ala de losa)','ttl');
+  b+=r(x0,y0,(B+ala)*k,hl*k,'c')+r(x0,y0+hl*k,B*k,(H-hl)*k,'c');
+  b+=l(x0+B*k,y0+hl*k,x0+B*k,y0+hl*k,'c');
+  const e=3; b+=rr(x0+e*k,y0+e*k,(B-2*e)*k,(H-2*e)*k,4,'st');
+  const ins=(e+1+1.4)*k;
+  for(let i=0;i<4;i++){b+=ci(x0+ins+i*(B*k-2*ins)/3,y0+H*k-ins,1.25*k)}
+  for(let i=0;i<2;i++){b+=ci(x0+ins+i*(B*k-2*ins),y0+ins,1.4*k);b+=ci(x0+ins+i*(B*k-2*ins),y0+H*k/2,1.4*k)}
+  b+=dimH(x0,x0+B*k,y0+H*k+18,'50')+dimV(x0-14,y0,y0+H*k,'65')+dimH(x0+B*k,x0+(B+ala)*k,y0-8,'ala h−hf = 45');
+  b+=t(x0+B*k+10,y0+H*k-ins+4,'4φ25 flexión','lbl')+t(x0+B*k+10,y0+H*k/2+4,'Al 4φ28 en perímetro','lbl');
+  // comparación separaciones
+  const gx=x0+(B+ala)*k+60, gy=60, sc=12;
+  b+=t(gx,22,'SEPARACIÓN DE ESTRIBOS φ10 (cm)','ttl');
+  [['hoja (fórmula invertida)',18.2,'fillM'],['adoptado',10,'fillV'],['requerido',6.4,'fillV']].forEach(([n,v,c],i)=>{
+    const y=gy+i*56; b+=r(gx,y,v*sc,26,c); b+=t(gx,y-4,n+': '+String(v).replace('.',','),'lbl')});
+  b+=l(gx+6.4*sc,gy-12,gx+6.4*sc,gy+150,'mark');
+  document.getElementById('d-tor').innerHTML=S(gx+18.2*sc+40,y0+H*k+40,b);
+})();
+
+/* MURO: perfil con espesores y diagrama de presión */
+(function(){
+  let b=''; const sy=6.6, sx=4, x0=120, y0=30, lv=3.5, n=6;
+  const esp=[20,20,21.9,25,27.7,30.1], bars=['φ10@22','φ16@19','φ20@20','φ22@21','φ22@18','φ25@21'];
+  b+=r(x0+40,y0,180,lv*n*sy*10,'soil');
+  for(let i=0;i<n;i++){const y=y0+i*lv*sy*10, w=esp[i]*sx*0.5;
+    b+=r(x0+40-w,y,w,lv*sy*10,'c');
+    b+=l(x0-80,y,x0+40,y,'grid');
+    b+=t(x0-78,y+lv*sy*5,'S'+(i+1)+'  t='+String(esp[i]).replace('.',','),'lbl');
+    b+=t(x0-78,y+lv*sy*5+14,bars[i],'dimt');
+  }
+  const pmax=12.82, pw=150, px=x0+40+190;
+  b+=pg([[px,y0],[px,y0+n*lv*sy*10],[px+pw,y0+n*lv*sy*10]],'press');
+  for(let i=1;i<=n;i++){const y=y0+i*lv*sy*10, p=1.85*0.33*lv*i; b+=t(px+p/pmax*pw+6,y-2,p.toFixed(2).replace('.',','),'dimt')}
+  b+=t(px,y0-10,'p = ka·γ·H (t/m²)','ttl');
+  b+=t(x0-80,y0-10,'Nivel · espesor (cm) · refuerzo','ttl');
+  document.getElementById('d-muro').innerHTML=S(px+pw+60,y0+n*lv*sy*10+20,b);
+})();
+
+/* ESPECTRO */
+(function(){
+  let b=''; const x0=56,y0=24,W=620,H=280,Tm=3,Sm=1.3;
+  const eta=2.48,Z=.4,Fa=1.2,Fd=1.11,Fs=1.11,R=6,fp=.9,fe=.9,Tc=.55*Fs*Fd/Fa;
+  const Sa=T=>T<=Tc?eta*Z*Fa:eta*Z*Fa*(Tc/T);
+  const X=T=>x0+T/Tm*W, Y=s=>y0+H-s/Sm*H;
+  for(let T=0;T<=Tm;T+=.5){b+=l(X(T),y0,X(T),y0+H,'grid')+t(X(T),y0+H+14,T.toFixed(1).replace('.',','),'dimt','middle')}
+  for(let s=0;s<=1.2;s+=.2){b+=l(x0,Y(s),x0+W,Y(s),'grid')+t(x0-6,Y(s)+3,s.toFixed(1).replace('.',','),'dimt','end')}
+  const pe=[],pr=[];for(let i=0;i<=300;i++){const T=i/100*Tm/3;pe.push([X(T),Y(Sa(T))]);pr.push([X(T),Y(Sa(T)/(R*fp*fe))])}
+  b+=pl(pe,'curve')+pl(pr,'curve2');
+  const mk=(T,lab,c,dy)=>l(X(T),y0,X(T),y0+H,c)+t(X(T)+4,y0+dy,lab,'dimt');
+  b+=mk(.62,'Ta 0,62','markok',14)+mk(.807,'1,3Ta 0,81','markok',28)+mk(1.01,'T hoja 1,01','mark',42)+mk(1.534,'T modal 1,53','mark',56);
+  b+=ci(X(.807),Y(Sa(.807)),4,'bar')+ci(X(1.01),Y(Sa(1.01)),4,'bar');
+  b+=t(X(.807)+6,Y(Sa(.807))-6,'0,833','lbl')+t(X(1.01)+6,Y(Sa(1.01))-6,'0,672','lbl');
+  b+=t(x0+W,y0+H+30,'T (s)','dimt','end')+t(x0-40,y0-8,'Sa (g)','dimt');
+  b+=l(x0+W-200,y0+12,x0+W-176,y0+12,'curve')+t(x0+W-170,y0+16,'elástico','dimt');
+  b+=l(x0+W-200,y0+28,x0+W-176,y0+28,'curve2')+t(x0+W-170,y0+32,'inelástico (R=6, φP=φE=0,9)','dimt');
+  document.getElementById('d-esp').innerHTML=S(x0+W+20,y0+H+40,b);
+})();
+</script>
